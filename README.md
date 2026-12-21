@@ -19,11 +19,13 @@ npm run dev
 | Key | Does |
 |---|---|
 | WASD, mouse | Move, aim |
-| Left click | Fire |
+| Left click | Starlight: quick shots, hold to keep firing |
+| Right click | The Bloom: a wide close-range blast |
 | Space | Jump, twice for a double jump |
 | Shift | Dash (nothing can hurt you mid-dash) |
-| 1 2 3, wheel | Weapons |
-| E | Work a lever or machine |
+| E | Pick up, start or whack things |
 | Esc | Pause |
+
+No license has been chosen yet, so all rights are reserved for now.
 
 [Design](docs/DESIGN.md) · [Research and sources](docs/RESEARCH.md)
