@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Play The Eye of the Moon</title>
+<meta name="description" content="A free third-person shooter that runs in your browser.">
+<meta name="theme-color" content="#0c0614">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%23f3cf86' stroke='%233a1c30' stroke-width='2'/><circle cx='11' cy='13' r='2.4' fill='%233a1c30'/><path d='M19 9l9-7-3 10z' fill='%2323607a'/><path d='M10 21q6 5 12 0' stroke='%233a1c30' stroke-width='2' fill='none'/></svg>">
+<style>#load{z-index:9;color:#fff3d6;text-align:center;background:#0c0614;place-content:center;justify-items:center;gap:26px;font:22px IM Fell English,Georgia,serif;transition:opacity .7s;display:grid;position:fixed;inset:0}#load.gone{opacity:0;pointer-events:none}#load svg{width:min(46vmin,300px);height:auto;overflow:visible}#load .rays{transform-origin:100px 100px;animation:16s linear infinite turn}#load .shell{animation:2.6s cubic-bezier(.5,0,.8,.4) infinite land}#load .lid{transform-origin:72px 84px;animation:2.6s infinite blink}#load p{max-width:30ch;margin:0}#load a{color:#f0c060}@keyframes turn{to{transform:rotate(360deg)}}@keyframes land{0%{transform:translate(120px,-90px)}55%,to{transform:none}}@keyframes blink{0%,54%{transform:scaleY(1)}60%,72%{transform:scaleY(.1)}80%,to{transform:scaleY(1)}}@media (prefers-reduced-motion:reduce){#load *{animation:none!important}}</style>
+  <script type="module" crossorigin src="../assets/play-UaOJTEf7.js"></script>
+  <link rel="modulepreload" crossorigin href="../assets/im-fell-english-B6HQVM5u.js">
+  <link rel="stylesheet" crossorigin href="../assets/im-fell-english-DBxdlVj9.css">
+  <link rel="stylesheet" crossorigin href="../assets/play-BzcM0SWX.css">
+</head>
+<body>
+<div id="load" role="status">
+  <svg viewBox="0 0 200 200" aria-hidden="true">
+    <g class="rays" stroke="#f0c060" stroke-width="3" stroke-linecap="round" opacity=".5"><path d="M100 2v14M100 184v14M2 100h14M184 100h14M31 31l10 10M159 159l10 10M31 169l10-10M159 41l10-10"/></g>
+    <circle cx="100" cy="100" r="72" fill="#f3cf86" stroke="#3a1c30" stroke-width="4"/>
+    <g fill="#dcae5e"><circle cx="60" cy="126" r="9"/><circle cx="142" cy="126" r="6"/><circle cx="112" cy="46" r="7"/></g>
+    <ellipse class="lid" cx="72" cy="84" rx="8" ry="10" fill="#3a1c30"/>
+    <path d="M66 128q34 30 68 0" fill="none" stroke="#3a1c30" stroke-width="5" stroke-linecap="round"/>
+    <path d="M98 92q4 14-6 18" fill="none" stroke="#3a1c30" stroke-width="4" stroke-linecap="round"/>
+    <g class="shell"><path d="M120 92l10-24 26-22 14 14-22 26z" fill="#4fd8c8" stroke="#3a1c30" stroke-width="4" stroke-linejoin="round"/><path d="M130 68l18 18" stroke="#3a1c30" stroke-width="4"/></g>
+  </svg>
+  <p id="loadtext">Painting the sets</p>
+</div>
+<script>
+// says something useful if the game cannot start here
+window.loadFail = function (t) { var p = document.getElementById('loadtext'); if (p) p.innerHTML = t + '<br><a href="../">Back to the front page</a>'; };
+addEventListener('error', function () { if (!window.gameReady) loadFail('The film snapped. Reload the page, or try the newest Chrome, Edge or Firefox.'); }, true);
+addEventListener('unhandledrejection', function () { if (!window.gameReady) loadFail('The film snapped. Reload the page, or try the newest Chrome, Edge or Firefox.'); });
+</script>
+<div id="game"></div>
+<div id="hud" class="off">
+  <div id="cross"><i></i><i></i><i></i><i></i><b></b></div>
+  <div id="threat"><i></i><i></i><i></i><i></i></div>
+  <div id="life"><canvas width="160" height="160"></canvas><div class="bar"><span></span></div></div>
+  <div id="bloom"><div class="ring"></div><small>right click</small></div>
+  <div id="goal"></div>
+  <div id="reel" class="off"><label></label><div class="bar"><span></span></div></div>
+  <div id="boss" class="off"><label></label><div class="bar"><span></span></div></div>
+  <div id="mark" class="off"><i></i><em></em></div>
+  <div id="hold" class="off">Click to hold the mouse</div>
+  <div id="prompt" class="off"></div>
+</div>
+<div id="card" class="off"><div><p></p><small></small></div></div>
+<main id="menu">
+  <section>
+    <p class="over">Star of the season, in full color</p>
+    <h1>The Eye<br>of the Moon</h1>
+    <button id="play">Begin</button>
+    <p id="touch">This one needs a keyboard and a mouse. Open it on a computer to play.</p>
+    <div class="keys"><span><b>WASD</b> or arrows, move</span><span><b>Mouse</b> look</span><span><b>Left click</b> shoot</span><span><b>Right click</b> throw them back</span><span><b>E</b> use things</span></div>
+    <p class="extra">If you like: Space jumps, Shift dashes, [ and ] change aim speed, Esc pauses.</p>
+    <div class="opts">
+      <label>Sound <input id="vol" type="range" min="0" max="1" step="0.05"></label>
+      <label>Aim speed <input id="sens" type="range" min="0.2" max="4" step="0.05"></label>
+      <label>Picture <select id="qual"><option value="high">Best</option><option value="mid">Good</option><option value="low">Fast</option></select></label>
+      <button id="full">Full screen</button>
+      <a href="../">About the game</a>
+    </div>
+  </section>
+</main>
+</body>
+</html>

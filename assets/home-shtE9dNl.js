@@ -1,0 +1,1 @@
+import"./im-fell-english-B6HQVM5u.js";var e=matchMedia(`(prefers-reduced-motion: reduce)`).matches,t=document.querySelectorAll(`video[data-auto]`);if(e)for(let e of t)e.controls=!0;else{let e=new IntersectionObserver(e=>{for(let t of e)t.isIntersecting?t.target.play().catch(()=>{}):t.target.pause()},{threshold:.25});for(let n of t)e.observe(n)}
