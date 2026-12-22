@@ -1,19 +1,26 @@
 {
   "name": "trip-to-the-moon",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
-  "description": "A fast third-person browser shooter inspired by Melies",
+  "description": "The Eye of the Moon: a fast third-person browser game. A 1902 silent movie meets the moon monsters of H. P. Lovecraft.",
   "scripts": {
     "dev": "vite --port 8695 --host 127.0.0.1",
     "build": "vite build",
-    "preview": "vite preview --port 8695"
+    "preview": "vite preview --port 8695",
+    "deploy": "bash tools/deploy.sh"
   },
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "module",
   "dependencies": {
     "@fontsource/im-fell-english": "^5.3.1",
     "@fontsource/limelight": "^5.3.1",
     "three": "^0.188.0",
     "vite": "^8.4.5"
+  },
+  "author": "Jarret Orcutt",
+  "homepage": "https://jarretaorcutt.github.io/trip-to-the-moon/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jarretaorcutt/trip-to-the-moon.git"
   }
 }

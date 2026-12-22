@@ -100,7 +100,7 @@ export function portalMaterial(map) {
       vec3 v=mix(vec3(.05,.01,.22),vec3(.03,.5,.52),smoothstep(.3,.55,f));
       v=mix(v,vec3(.85,.14,.4),smoothstep(.5,.68,f)); v=mix(v,vec3(1.,.85,.45)*1.5,smoothstep(.7,.9,f)*.7+smoothstep(.13,.0,r));
       float m=smoothstep(uOpen*1.25,uOpen*1.25-.22,r)*step(.001,uOpen);
-      gl_FragColor=vec4(mix(film,v,m)+vec3(1.,.8,.4)*smoothstep(.12,.0,abs(r-uOpen*1.15))*step(.01,uOpen)*1.5,1.);
+      gl_FragColor=vec4(mix(film,v,m)+vec3(1.,.8,.4)*smoothstep(.12,.0,abs(r-uOpen*1.15))*min(1.,uOpen*3.)*1.3,1.);
     }`,
   });
 }
@@ -195,6 +195,7 @@ const Finish = {
 export class View {
   constructor(el) {
     this.q = new URLSearchParams(location.search).get('q') || localStorage.getItem('eom-q') || 'high';
+    this.chosen = this.q !== 'high' || !!localStorage.getItem('eom-q');
     const r = this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
     r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping;
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
@@ -215,13 +216,13 @@ export class View {
     this.u = this.finish.uniforms;
     this.resize();
   }
-  setQuality(q) { this.q = q; localStorage.setItem('eom-q', q); const old = this.u; this.build(); for (const k of ['uFilm', 'uIris', 'uExp', 'uSat']) this.u[k].value = old[k].value; }
+  setQuality(q, chosen = true) { this.q = q; if (chosen) { this.chosen = true; localStorage.setItem('eom-q', q); } const old = this.u; this.build(); for (const k of ['uFilm', 'uIris', 'uExp', 'uSat']) this.u[k].value = old[k].value; }
   resize() {
     const w = Math.max(2, innerWidth), h = Math.max(2, innerHeight);
     const cap = this.q === 'high' ? 1.25 : this.q === 'low' ? 0.75 : 1;
     this.renderer.setPixelRatio(Math.min(devicePixelRatio * (this.q === 'low' ? 0.75 : 1), cap));
     this.renderer.setSize(w, h); this.composer.setPixelRatio(this.renderer.getPixelRatio()); this.composer.setSize(w, h);
-    this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.u.uAspect.value = w / h;
+    this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.u.uAspect.value = w / h; this.stale = true;
   }
   setScene(s) { this.holder.current = s; }
   render() { this.composer.render(); }

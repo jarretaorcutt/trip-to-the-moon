@@ -58,3 +58,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .opts input{vertical-align:middle;accent-color:var(--gold);width:120px}
 .opts select{font:inherit;color:var(--cream);background:#2a1640;border:2px solid var(--gold);border-radius:4px;padding:2px 8px}
 @media (prefers-reduced-motion:reduce){#mark i{animation:none}}
+
+body:not(.playing) #card{visibility:hidden}
+#touch{display:none;font-size:20px;max-width:32ch}
+#menu a{color:var(--gold)}
+@media (hover:none) and (pointer:coarse){#touch{display:block}#play,#menu .keys,#menu .extra,#menu .opts label,#full{display:none}}

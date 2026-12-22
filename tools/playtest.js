@@ -1,4 +1,4 @@
-// A clumsy scripted player for checking difficulty. In the dev build's console:
+// A clumsy scripted player for checking difficulty. In the dev build's console at /play/:
 //   const { play } = await import('/tools/playtest.js'); play(game, { react: 0.35, wobble: 0.07, turn: 3.5 })
 // basic: only move, look, click and E, no jump or dash.
 // react: seconds before noticing something. wobble: aim error in radians. turn: fastest turn, radians a second.

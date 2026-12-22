@@ -160,7 +160,8 @@ class Enemy {
   set(s) { this.state = s; this.st = 0; }
   hurt(d, dir, force = 2) {
     if (this.dead || this.state === 'rise' && this.st < 0.15) return;
-    this.hp -= d; this.squash = 1; if (this.flash <= 0) for (const m of this.meshes) m.material = flashMat; this.flash = 0.055;
+    this.hp -= d; this.squash = 1; if (this.flash <= 0) for (const m of this.hitMeshes ??= this.meshes.filter((m) => { if (!this.sn) return true; for (let o = m; o; o = o.parent) if (o === this.sn) return true; return false; })) m.material = flashMat; // the big one lights up only at the feelers, or it turns into a white blob
+    this.flash = 0.055;
     this.vel.addScaledVector(dir, force * (this.push ?? 1)); if (this.state === 'wind' && this.shove) { this.set('stun'); this.stunFor = 0.35; }
     if (this.hp <= 0) this.die(dir);
   }
@@ -288,7 +289,7 @@ export class MoonBeast extends Enemy {
     const G2 = this.game, p = this.toP(), d = Math.hypot(p.x, p.z), dir = V(p.x, 0, p.z).normalize(), S = this.state; this.cool -= dt; let run = 0, arm = 0.25, flare = 0.25, crouch = 0;
     const face = (k) => { this.yaw = angDamp(this.yaw, Math.atan2(-dir.x, -dir.z), k, dt); };
     if (S === 'air') { arm = 2.6; if (this.grounded && this.st > 0.2) { this.stomp(5.5, 14); this.set('roar'); G2.sound.fx('roar'); } }
-    else if (S === 'roar') { flare = 1; arm = 1.2; face(3); this.vel.x = this.vel.z = 0; if (this.st > 1.1) this.set('walk'); }
+    else if (S === 'roar') { flare = 1; arm = 1.2; face(3); this.vel.x = this.vel.z = 0; if (this.st > 2) { this.set('walk'); this.cool = 1.6; } }
     else if (S === 'walk') { run = 0.55; face(4); const go = clamp((d - 6.2) * 0.8, -0.8, 1) * 4.6; this.vel.x = damp(this.vel.x, dir.x * go, 5, dt); this.vel.z = damp(this.vel.z, dir.z * go, 5, dt); if (this.hitWall && this.grounded) this.vel.y = 13; if (this.cool < 0 && this.grounded) this.set(d < 7 && Math.random() < 0.65 ? 'raise' : 'aim'); }
     else if (S === 'raise') { arm = 3; crouch = -0.2; flare = 0.8; this.vel.x *= 0.85; this.vel.z *= 0.85; face(4); if (this.st > 0.72) { this.set('slam'); this.stomp(6.5, 18); } }
     else if (S === 'slam') { arm = 0.9; crouch = 0.5; this.vel.x = this.vel.z = 0; if (this.st > 0.75) { this.set('walk'); this.cool = 0.9; } }

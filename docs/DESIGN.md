@@ -1,4 +1,4 @@
-# The Eye of the Moon (working title)
+# The Eye of the Moon: design notes
 
 A fast third-person shooter that runs in a browser. A Christmas shopper touches an old film camera and
 falls into the film.
@@ -26,16 +26,14 @@ and he drops.
 2. Things climb out of the film. Clear them.
 3. The projector has lost its crank. Grab it from the wings.
 4. Run it to the projector and start the film. Hold on while it winds. It jams once.
-5. A moon-beast comes through the screen and through the seats.
+5. Footsteps, a roar, and a moon-beast comes through the screen and through the seats.
 6. The screen opens. Go.
 
 **First look at the moon.** Lights lead over a hill. Something enormous stands up behind it.
 
 ## Later reels (not built)
 
-The moon seems to welcome you, but the palace is Nyarlathotep's prison and its moon-beasts have got out.
-Cthulhu let them loose. The jailbreak is a distraction. You do not know from what, only that running into him
-is bad news. Mess up his plans.
+The full story, reel by reel, is in [STORY.md](STORY.md).
 
 ## Cast
 

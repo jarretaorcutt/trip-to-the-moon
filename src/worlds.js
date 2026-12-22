@@ -25,6 +25,8 @@ export class World {
       if (d2 > 1e-8) { const d = Math.sqrt(d2); p.x = cx + dx / d * r; p.z = cz + dz / d * r; }
       else { const a = p.x - s.x0, b = s.x1 - p.x, c = p.z - s.z0, e = s.z1 - p.z, m = Math.min(a, b, c, e); if (m === a) p.x = s.x0 - r; else if (m === b) p.x = s.x1 + r; else if (m === c) p.z = s.z0 - r; else p.z = s.z1 + r; }
     }
+    // whatever shoved you, nobody leaves the building through a wall
+    const B = this.bounds; if (B) { const x = Math.max(B.x0 + r, Math.min(B.x1 - r, p.x)), z = Math.max(B.z0 + r, Math.min(B.z1 - r, p.z)); if (x !== p.x || z !== p.z) { p.x = x; p.z = z; hit = true; } }
     return hit;
   }
   floor(x, z, maxY) { let f = this.height(x, z); for (const s of this.solids) if (s.y1 <= maxY && s.y1 > f && x > s.x0 - 0.12 && x < s.x1 + 0.12 && z > s.z0 - 0.12 && z < s.z1 + 0.12) f = s.y1; return f; }
@@ -168,7 +170,7 @@ export function makeTheater() {
   w.screen = w.mesh(new THREE.PlaneGeometry(15, 8.6, 60, 34), w.screenMat, 0, 6.05, -18.4, { recv: false }); w.screen.renderOrder = 1;
   for (const [a, b, x, y] of [[15.8, 0.5, 0, 1.55], [15.8, 0.5, 0, 10.55], [0.5, 9.5, -7.75, 6.05], [0.5, 9.5, 7.75, 6.05]]) w.mesh(new THREE.BoxGeometry(a, b, 0.5), gilt, x, y, -18.3, { cast: true });
   w.screenLight = w.point(0xbfd8ff, 60, 0, 6, -14.5, 26); w.film_ = { mood: 0, look: 0, t: 0, run: 0.35, zoom: 0.2, next: 0 };
-  w.mesh(new THREE.PlaneGeometry(30, 15), toon(0x2a1a48), 0, 7.5, -20.2); w.solid(-16, 16, 0, 15, -21, -18.7);
+  w.mesh(new THREE.PlaneGeometry(30, 15), toon(0x2a1a48), 0, 7.5, -20.2); w.solid(-16, 16, 0, 15, -21, -18.7); w.bounds = { x0: -15.5, x1: 15.5, z0: -18.7, z1: 24.5 };
   // scenery flats in the wings
   w.hang(F.cloud(), 7, 2.6, -8.4, 9.2, -15.6, { rope: 6 }); w.hang(F.cloud('#bfe8f0', '#7a90d8'), 6, 2.3, 8.8, 8.6, -14.4, { rope: 6 }); w.hang(F.cloud('#ffd8b0', '#e08aa0'), 5, 1.9, 3.2, 10.6, -12.6, { rope: 4 }); w.hang(F.star('#ff9ab8'), 1.7, 1.7, -4.8, 9.9, -13, { rope: 5 }); w.hang(F.star(), 2.1, 2.1, 5.8, 9.4, -16.6, { rope: 5 });
   for (const s of [-1, 1]) { w.mesh(new THREE.PlaneGeometry(6, 4.4), flat(F.skyline('#5a3a88', '#ffd070', 'st'), {}), s * 10.2, 3.3, -17.2, {}); }

@@ -47,13 +47,13 @@ class Game {
     try { await el.requestPointerLock({ unadjustedMovement: true }); } catch (e) { if (e?.name === 'NotSupportedError') try { await el.requestPointerLock(); } catch { /* asked again on the next click */ } }
     if (document.pointerLockElement && !this.playing) document.exitPointerLock();
   }
-  resume() { this.sound.start(); this.sound.fx('bell'); this.playing = true; $('#menu').classList.add('off'); $('#hud').classList.remove('off'); $('#play').textContent = 'Carry on'; $('#play').blur(); document.body.classList.add('playing'); this.asked = null; this.lock(); if (!this.begun) { this.begun = true; this.card('Christmas Eve', 'One more gift to find, and the shops are closing.', 3.4); } if (this.over) location.reload(); }
+  resume() { if (this.done) return location.reload(); this.sound.start(); this.sound.fx('bell'); this.playing = true; $('#menu').classList.add('off'); $('#hud').classList.remove('off'); $('#play').textContent = 'Carry on'; $('#play').blur(); document.body.classList.add('playing'); this.asked = null; this.lock(); if (!this.begun) { this.begun = true; this.card('Christmas Eve', 'One more gift to find, and the shops are closing.', 3.4); } }
   pause() { this.playing = false; this.edge = null; document.body.classList.remove('playing'); this.keys.clear(); this.mouse.l = this.mouse.r = false; $('#menu').classList.remove('off'); $('#hud').classList.add('off'); if (this.sound.ok) this.sound.ctx.suspend(); document.exitPointerLock?.(); }
   // ------------------------------------------------ helpers
   after(t, f) { this.timers.push({ t, f }); }
   card(a, b = '', dur = 2.6, top = false) { const c = $('#card'); c.querySelector('p').textContent = a; c.querySelector('small').textContent = b; c.classList.toggle('top', top); c.classList.remove('off'); this.cardT = dur; }
   goal(text, mark) { $('#goal').textContent = text; this.markAt = mark ?? null; if (text) this.sound.fx('bell'); }
-  onKill(e, c) { this.kills++; this.enemies = this.enemies.filter((q) => q !== e); this.fx.stop = e.big ? 0.22 : 0.035; this.fx.shake = Math.max(this.fx.shake, e.big ? 1 : 0.12); const n = e.big ? 14 : this.hp < 45 ? 2 : 1; for (let i = 0; i < n; i++) this.mote(c); if (e.big) { this.slowmo = 1.1; } }
+  onKill(e, c) { this.kills++; this.enemies = this.enemies.filter((q) => q !== e); this.fx.stop = e.big ? 0.22 : 0.035; this.fx.shake = Math.max(this.fx.shake, e.big ? 1 : 0.12); const n = e.big ? 14 : this.hp < 45 ? 2 : 1; for (let i = 0; i < n; i++) this.mote(c); if (e.big) { this.slowmo = 1.1; this.sound.play('theater'); } }
   mote(c) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.moteMap ??= this.fx.sparks[0].material.map, color: new THREE.Color(0.35, 1.5, 1.2), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); s.scale.setScalar(0.5); s.position.copy(c); this.world.scene.add(s); this.motes.push({ s, v: V((Math.random() - 0.5) * 6, 4 + Math.random() * 3, (Math.random() - 0.5) * 6), t: 0 }); }
   shootOrb(p, v) { const m = new THREE.Mesh(this.orbGeo, this.orbMat); m.position.copy(p); this.world.scene.add(m); this.orbs.push({ m, v, t: 0 }); }
   shock(p, R, dmg) { const m = new THREE.Mesh(this.ringGeo, glow(0xffc070, 2.5)); m.material.transparent = true; m.position.copy(p); m.position.y += 0.15; this.world.scene.add(m); this.rings.push({ m, R, dmg, t: 0, hit: false }); this.fx.shake = Math.max(this.fx.shake, 0.75); this.sound.fx('slam'); for (let i = 0; i < 10; i++) { const a = i * 0.628; this.fx.smoke(p.clone().add(V(Math.cos(a) * 2, 0.3, Math.sin(a) * 2)), [0xe8c890, 0xb89ac8], 1, 1.5, 3); } }
@@ -152,12 +152,17 @@ class Game {
     S.crank = () => { hideUmb(); this.cp = 2; f.mood = 0.3; this.goal('Grab the projector crank', V(11, 2.8, -14.5)); this.stars(1); this.step = () => this.touchAt(V(11, 1.2, -14.5), 2.5, S.carry); };
     S.carry = () => { hideUmb(); hideCrank(); this.cp = 3; this.sound.fx('get'); this.fx.burst(this.pos.clone().add(V(0, 1.4, 0)), 9); f.mood = 1; this.goal('Get it to the projector', PJ); this.maxAttack = 2; this.gap = 0.9; this.fromScreen(4, 0.9); this.stars(1); this.use = { p: V(0, 2.4, 20.4), r: 3, text: 'Start the film', f: S.wind }; this.step = null; };
     S.wind = () => {
-      hideUmb(); hideCrank(); this.use = null; this.cp = 3; pj.userData.crank.visible = true; this.sound.fx('lever'); f.run = 2.2; f.mood = 1; this.goal('Keep the film running'); $('#reel').classList.remove('off'); let p = 0, nx = 1.5, jam = false, jammed = false, beast = null, n = 0;
+      hideUmb(); hideCrank(); this.use = null; this.cp = 3; pj.userData.crank.visible = true; this.sound.fx('lever'); f.run = 2.2; f.mood = 1; this.goal('Keep the film running'); $('#reel').classList.remove('off'); let p = 0, nx = 1.5, jam = false, jammed = false, beast = null, n = 0, omen = 0, thump = 0;
       this.step = (dt) => {
-        if (!jammed) p += dt / 46; $('#reel label').textContent = jammed ? 'Jammed' : 'Reel one'; $('#reel span').style.transform = `scaleX(${Math.min(1, p)})`; f.zoom = 0.55 + p * 0.7; u.value = Math.max(0, p - 0.25) * 0.42; if (!jammed) nx -= dt;
+        if (!jammed) p += dt / 46; $('#reel label').textContent = jammed ? 'Jammed' : 'Reel one'; $('#reel span').style.transform = `scaleX(${Math.min(1, p)})`; f.zoom = 0.55 + p * 0.7; u.value = Math.max(0, p - 0.25) * 0.42; if (!jammed && !(omen && !beast)) nx -= dt;
         if (nx <= 0 && this.enemies.length + this.queue.length < (beast && !beast.dead ? 4 : 8)) { nx = 3.8; n++; this.maxAttack = n > 1 ? 2 : 1; this.gap = Math.max(0.6, 1.1 - n * 0.1); this.fromScreen(n > 3 && !beast ? 4 : 3, 0.7); if (n % 2 === 0) this.stars(1); }
         if (p > 0.4 && !jam) { jam = jammed = true; f.run = 0; this.sound.fx('slam'); this.fx.spark(V(0, 4, 20), 0xffc060, 24, 9, 0.4); this.goal('It jammed! Give it a whack', PJ); this.use = { p: V(0, 2.4, 20.4), r: 3, text: 'Whack the projector', f: () => { jammed = false; this.use = null; f.run = 2.2; this.sound.fx('lever'); this.fx.shake = 0.3; this.goal('Keep the film running'); } }; }
-        if (p > 0.56 && !beast) { this.goal('Moon-beast!'); this.fx.boom(V(0, 6, -17), [0xffa0c8, 0xb080ff, 0xffe080], 1.6); this.sound.fx('boom'); this.gap = 1.1; beast = this.beast = this.put('b', 0, 4, -16.4, { leap: V(0, 9, 15) }); }
+        // the moon-beast is heard before it is seen: footsteps, a roar, then it comes through
+        if (p > 0.48 && !beast) {
+          if (!omen) { this.goal('Something big is coming', V(0, 5, -18)); this.sound.play('boss'); thump = 0.5; } omen += dt; thump -= dt; u.value = Math.max(u.value, Math.min(0.45, omen * 0.13));
+          if (thump <= 0) { thump = Math.max(0.42, 0.95 - omen * 0.13); this.sound.fx('slam'); this.fx.shake = Math.max(this.fx.shake, 0.3 + omen * 0.12); this.fx.smoke(V((Math.random() - 0.5) * 9, 2 + Math.random() * 3, -16.6), [0xffa0c8, 0xb080ff], 3, 1.6, 2); }
+          if (omen > 3.8) { this.goal('Moon-beast!'); this.fx.boom(V(0, 6, -17), [0xffa0c8, 0xb080ff, 0xffe080], 1.6); this.sound.fx('boom'); this.sound.fx('roar', 1.4); this.gap = 1.3; this.atkT = 3; nx = 5; beast = this.beast = this.put('b', 0, 4, -16.4, { leap: V(0, 11, 9.5) }); }
+        }
         if (p >= 1) S.open();
       };
     };
@@ -172,14 +177,14 @@ class Game {
       if (s === 1) { t += dt; const k = clamp(t / 7, 0, 1), e = k * k * (3 - 2 * k); w.cthulhu.position.y = -190 + e * 186; this.fx.shake = Math.max(this.fx.shake, 0.32 * (1 - k) + 0.05); this.irisC = null; if (t > 1) { this.camYaw = angDamp(this.camYaw, Math.atan2(-(8 - this.pos.x), 190 + this.pos.z), 1.6, dt); this.camPitch += (0.3 - this.camPitch) * dt * 1.4; } if (t > 4.6 && !this.r2) { this.r2 = true; this.sound.fx('roar', 2.4); this.fx.shake = 1; this.sound.play('boss'); } if (t > 9.2) { s = 2; this.control = false; this.irisTo = 1; this.end(); } }
     };
   }
-  end() { this.over = true; const m = Math.floor(this.time / 60), s = String(Math.floor(this.time % 60)).padStart(2, '0'); this.after(1.2, () => { this.card('End of reel one', `Somebody let the moon-beasts out. Now you know who. You sent ${this.kills} back to smoke in ${m}:${s}.`, 9); this.after(8.5, () => { $('#play').textContent = 'Play again'; this.pause(); }); }); }
+  end() { this.over = true; const m = Math.floor(this.time / 60), s = String(Math.floor(this.time % 60)).padStart(2, '0'); this.after(1.2, () => { this.card('End of reel one', `Cthulhu let the moon-beasts out. Nobody will say why, and you still have a present to deliver. You sent ${this.kills} back to smoke in ${m}:${s}.`, 9); this.after(8.5, () => { this.done = true; this.pause(); $('#play').textContent = 'Play again'; }); }); }
   touchAt(p, r, f) { if (Math.hypot(this.pos.x - p.x, this.pos.z - p.z) < r && Math.abs(this.pos.y - p.y) < 1.6) { this.step = null; f(); } }
   // ------------------------------------------------ frame
   update(raw) {
     if (this.edge && this.control) for (const [i, v] of this.edge.entries()) if (Math.abs(v) > 0.8) { const n = Math.sign(v) * (Math.abs(v) - 0.8) * 7500 * raw; this.turn(i ? 0 : n, i ? n * 0.4 : 0); } // uncaptured mouse: the window edge keeps turning
     if (this.fx.stop > 0) { this.fx.stop -= raw; raw *= 0.06; } if (this.slowmo > 0) { this.slowmo -= raw; raw *= 0.35; } const dt = raw * this.slow; clock.value += dt; if (this.playing && this.control && !this.over) this.time += dt;
     for (const t of [...this.timers]) { t.t -= dt; if (t.t <= 0) { this.timers = this.timers.filter((q) => q !== t); t.f(); } } for (const q of [...this.queue]) { q.t -= dt; if (q.t <= 0) { this.queue = this.queue.filter((x) => x !== q); q.f(); } }
-    this.step?.(dt); const w = this.world, shop = this.where === 'shop';
+    if (!this.dead) this.step?.(dt); const w = this.world, shop = this.where === 'shop';
     // move
     const wish = this.control ? this.wish() : V(), sp = shop ? 5 : 9.6; this.dashT -= dt; this.dashCool -= dt; this.inv -= dt; this.jumpBuf = (this.jumpBuf ?? 0) - dt; this.useBuf = (this.useBuf ?? 0) - dt; this.aimT -= dt; this.atkT = (this.atkT ?? 0) - dt; if (this.armed && this.enemies.length) this.aimT = Math.max(this.aimT, 0.15);
     if (this.dashT > 0) { this.vel.x = this.dashDir.x * 25; this.vel.z = this.dashDir.z * 25; this.vel.y = Math.max(this.vel.y, 0); if (Math.random() < dt * 60) this.fx.spark(this.pos.clone().add(V(0, 0.9, 0)), 0x90ffe8, 1, 1, 0.4); }
@@ -197,7 +202,7 @@ class Game {
     const u = this.use, near = u && this.control && this.pos.distanceTo(u.p) < u.r + 0.6; $('#prompt').classList.toggle('off', !near); if (near && this.promptText !== u.text) { this.promptText = u.text; $('#prompt').innerHTML = `<b>E</b>${u.text}`; } if (near && this.useBuf > 0) { this.useBuf = 0; u.f(); }
     for (const e of [...this.enemies]) if (!e.dead) e.update(dt);
     for (const e of this.enemies) if (!e.big && e.kind !== 'star' && Math.abs(e.pos.y - this.pos.y) < 1.7) { const dx = e.pos.x - this.pos.x, dz = e.pos.z - this.pos.z, d = Math.hypot(dx, dz) || 0.01, m = e.r + 0.85; if (d < m) { e.pos.x = this.pos.x + dx / d * m; e.pos.z = this.pos.z + dz / d * m; w.collide(e.pos, e.r, e.h, e); e.g.position.copy(e.pos); } }
-    for (const e of this.enemies) if (e.big && this.pos.y < e.pos.y + e.h) { const dx = this.pos.x - e.pos.x, dz = this.pos.z - e.pos.z, d = Math.hypot(dx, dz) || 0.01, m = e.r + 1.5; if (d < m) { this.pos.x = e.pos.x + dx / d * m; this.pos.z = e.pos.z + dz / d * m; w.collide(this.pos, 0.38, 1.75); } }
+    for (const e of this.enemies) if (e.big && this.pos.y < e.pos.y + e.h) { const dx = this.pos.x - e.pos.x, dz = this.pos.z - e.pos.z, d = Math.hypot(dx, dz) || 0.01, m = e.r + 1.5; if (d < m) { this.pos.x = e.pos.x + dx / d * m; this.pos.z = e.pos.z + dz / d * m; w.collide(this.pos, 0.38, 1.75); const bx = e.pos.x - this.pos.x, bz = e.pos.z - this.pos.z, q = Math.hypot(bx, bz) || 0.01; if (q < m) { e.pos.x += bx / q * (m - q); e.pos.z += bz / q * (m - q); w.collide(e.pos, e.r, e.h, e); } } } // the shopper's back is to a wall: the beast gives way
     // orbs, rings, starlight
     const chest = this.pos.clone().add(V(0, 1.05, 0)); for (const b of this.orbs) { b.t += dt; b.m.position.addScaledVector(b.v, dt); b.m.scale.setScalar(1 + Math.sin(b.t * 22) * 0.18); if (Math.random() < dt * 22) this.fx.one('sparks', b.m.position, { color: 0xff90f0, k: 1.5, size: 0.4, life: 0.3 }); if (b.m.position.distanceTo(chest) < 0.75) { this.hurt(8, b.m.position, 2); b.t = 99; } if (b.t > 5 || b.m.position.y < w.height(b.m.position.x, b.m.position.z) || w.solids.some((s) => b.m.position.x > s.x0 && b.m.position.x < s.x1 && b.m.position.y > s.y0 && b.m.position.y < s.y1 && b.m.position.z > s.z0 && b.m.position.z < s.z1)) { b.t = 99; this.fx.spark(b.m.position, 0xffa0f0, 5, 4); b.m.removeFromParent(); } } this.orbs = this.orbs.filter((b) => b.t < 99);
     for (const r of this.rings) { r.t += dt; const R = r.R * Math.min(1, r.t / 0.42); r.m.scale.set(R, 3, R); r.m.material.opacity = Math.max(0, 1 - r.t / 0.6); const d = Math.hypot(this.pos.x - r.m.position.x, this.pos.z - r.m.position.z); if (!r.hit && r.t < 0.45 && Math.abs(d - R) < 1 && Math.abs(this.pos.y - r.m.position.y) < 0.8) { r.hit = true; this.hurt(r.dmg, r.m.position, 13); } if (r.t > 0.6) r.m.removeFromParent(); } this.rings = this.rings.filter((r) => r.t <= 0.6);
@@ -222,17 +227,24 @@ class Game {
     if (this.hpShown !== Math.ceil(this.hp)) { this.hpShown = Math.ceil(this.hp); $('#life .bar span').style.transform = `scaleX(${this.hp / 100})`; const g = $('#life canvas').getContext('2d'); g.clearRect(0, 0, 160, 160); moonFace(g, 80, 80, 72, { grin: this.hp / 110, blink: this.hp < 30 ? 0.6 : 0.1 }); if (this.hp < 100) { g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(26,10,50,.82)'; g.beginPath(); g.rect(0, 0, 160, 160); g.arc(80 - (1 - this.hp / 100) * 130, 80, 78, 0, 7, true); g.fill(); g.restore(); } }
     $('#life').style.display = this.where === 'shop' ? 'none' : ''; const B = $('#bloom'); B.style.display = this.armed ? '' : 'none'; const k = clamp(1 - this.bloomT / 1.1, 0, 1); B.style.setProperty('--k', k); B.classList.toggle('ready', k >= 1);
     const b = this.beast, on = b && !b.dead && this.enemies.includes(b); $('#boss').classList.toggle('off', !on); if (on) { $('#boss label').textContent = b.name; $('#boss span').style.transform = `scaleX(${Math.max(0, b.hp / b.maxHp)})`; }
-    const th = $('#threat').children, foes = this.enemies.map((e) => ({ e, d: e.pos.distanceTo(this.pos), hot: e.state === 'wind' || e.state === 'leap' || e.state === 'aim' || e.state === 'charge' })).filter((q) => q.hot || q.d < 7 && !this.inView(q.e)).sort((a, b) => b.hot - a.hot || a.d - b.d);
+    const th = $('#threat').children, foes = this.enemies.map((e) => ({ e, d: e.pos.distanceTo(this.pos), hot: e.state === 'wind' || e.state === 'leap' || e.state === 'aim' || e.state === 'charge' })).filter((q) => q.hot || !this.inView(q.e) && (q.d < 7 || !this.markAt && this.enemies.length + this.queue.length < 3)).sort((a, b) => b.hot - a.hot || a.d - b.d);
     for (let i = 0; i < th.length; i++) { const q = foes[i]; th[i].className = q ? q.hot ? 'hot' : 'near' : ''; if (q) th[i].style.setProperty('--a', this.camYaw - Math.atan2(-(q.e.pos.x - this.pos.x), -(q.e.pos.z - this.pos.z)) + 'rad'); }
     $('#hold').classList.toggle('off', !!document.pointerLockElement);
     const m = $('#mark'); if (this.markAt && this.control) { const p = this.markAt.clone().project(this.view.camera), W = innerWidth, H = innerHeight; let x = p.x, y = p.y; if (p.z > 1) { x = -x; y = -1; } const e = Math.max(Math.abs(x) / 0.9, Math.abs(y) / 0.78, 1); x /= e; y /= e; m.style.transform = `translate(${(x * 0.5 + 0.5) * W}px,${(0.5 - y * 0.5) * H}px)`; m.querySelector('em').textContent = Math.round(this.markAt.distanceTo(this.pos)) + ' m'; m.classList.remove('off'); } else m.classList.add('off');
   }
   menuCam() { const c = this.view.camera, t = clock.value * 0.12; c.position.set(3.5 + Math.sin(t) * 1.4, 2.5 + Math.sin(t * 1.7) * 0.25, 13.5); c.lookAt(-1.6, 3.1, 0); this.view.u.uIris.value = 0; }
-  frame(now) { requestAnimationFrame((t) => this.frame(t)); const dt = Math.min(0.045, (now - (this.last ?? now)) / 1000); this.last = now; if (this.manual) return; this.tick(dt); }
-  tick(dt) { if (this.playing) this.update(dt); else if (!this.begun) { clock.value += dt; this.hero.update(dt, { pos: this.pos, yaw: 0.6, speed: 0, grounded: true, vy: 0 }); this.world.update(dt, this); this.menuCam(); } if (this.playing || !this.begun) this.view.render(); }
+  frame(now) { requestAnimationFrame((t) => this.frame(t)); const ms = now - (this.last ?? now), dt = Math.min(0.045, ms / 1000); this.last = now; if (this.manual) return; this.pace(ms); this.tick(dt); }
+  // nobody has picked a picture setting and this computer is struggling: step down once or twice
+  pace(ms) {
+    if (!this.playing || this.view.chosen || this.view.q === 'low' || ms > 250) return; this.paceN = (this.paceN ?? 0) + 1; this.paceT = (this.paceT ?? 0) + ms;
+    if (this.paceT < 4000) return; const avg = this.paceT / this.paceN; this.paceN = this.paceT = 0; if (avg > 24) { this.view.setQuality(this.view.q === 'high' ? 'mid' : 'low', false); $('#qual').value = this.view.q; }
+  }
+  tick(dt) { if (this.playing) this.update(dt); else if (!this.begun) { clock.value += dt; this.hero.update(dt, { pos: this.pos, yaw: 0.6, speed: 0, grounded: true, vy: 0 }); this.world.update(dt, this); this.menuCam(); } if (this.playing || !this.begun || this.view.stale) { this.view.stale = false; this.view.render(); } }
 }
 
 await document.fonts.load('40px Limelight'); // the painted signs use it
+await new Promise((r) => setTimeout(r, 60)); // let the loading screen draw before the sets are painted
+if (!document.createElement('canvas').getContext('webgl2')) { window.loadFail('This browser cannot draw the game. Turn on graphics acceleration in its settings, or try another browser.'); throw new Error('no WebGL2'); }
 const game = new Game(); if (import.meta.env.DEV) window.game = game;
 if (import.meta.env.DEV && query.get('at')) { const [a, b] = query.get('at').split(':'); game.begun = true; game.go(a, +(b ?? 0)); }
-requestAnimationFrame((t) => game.frame(t));
+requestAnimationFrame((t) => { game.frame(t); window.gameReady = true; const l = $('#load'); l.classList.add('gone'); setTimeout(() => l.remove(), 800); });

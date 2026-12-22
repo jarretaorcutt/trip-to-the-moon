@@ -20,7 +20,7 @@ The game uses no footage or stills. Every picture is drawn by our own code.
 
 From *The Dream-Quest of Unknown Kadath*: pale, toad-like moon-beasts with pink feelers, black ships
 that sail to the moon, a moon with a hidden side. Widely treated as public domain in the U.S.
-**Check this once more before release.** The game uses the ideas, not the text.
+The game uses the ideas, not the text.
 
 ## Tabletop inspiration
 
@@ -31,8 +31,12 @@ We keep only that broad idea.
 place names, maps or art. So this repo holds none of those: no module text, no names, no PDFs.
 Our plot, people and prison are our own.
 
-## Before going public
+## Release notes
 
-- [ ] Choose a license for the code and one for the art
-- [ ] Re-check the Lovecraft point above
-- [ ] Settle the title and check nobody else is using it
+- **License.** MIT for our code and for the art, sound and music that the code makes. The fonts and three.js keep
+  their own licenses, listed in [licenses.txt](../public/licenses.txt).
+- **Lovecraft.** *Kadath* first appeared in print in 1943, after his death, and is generally treated as public
+  domain in the United States. We have not seen the renewal records ourselves. The game takes names and ideas, and
+  none of the text.
+- **Title.** Searched 2026-12-21. The closest match is *Eye of the Moon*, an unrelated visual novel on itch.io based
+  on Filipino mythology. This was a web search, not a trademark search.
