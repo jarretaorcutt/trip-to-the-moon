@@ -3,6 +3,7 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#0c0614;color:var(--cream);font-family:"IM Fell English",Georgia,serif;user-select:none}
 #game canvas{display:block;position:fixed;inset:0;width:100vw!important;height:100vh!important}
 .off{opacity:0!important;pointer-events:none!important}
+body.playing{cursor:none}
 #hud{position:fixed;inset:0;pointer-events:none;transition:opacity .4s}
 #hud>*{position:absolute;transition:opacity .25s}
 .bar{height:12px;background:rgba(20,8,34,.7);border:2px solid var(--gold);border-radius:8px;overflow:hidden}

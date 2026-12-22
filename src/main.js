@@ -16,26 +16,38 @@ class Game {
     this.view = new View($('#game')); this.sound = new Sound(); this.fx = new FX(); this.hero = new Hero(); this.keys = new Set();
     this.pos = V(); this.vel = V(); this.enemies = []; this.orbs = []; this.motes = []; this.rings = []; this.timers = [];
     this.cam = this.view.camera.position; this.camYaw = 0; this.camPitch = -0.05; this.yaw = 0; this.hp = 100; this.inv = 0; this.dashT = 0; this.dashCool = 0; this.jumps = 0; this.coyote = 0; this.fireT = 0; this.bloomT = 0; this.aimT = 0; this.camDist = 4; this.recoil = 0;
-    this.sens = +(localStorage.getItem('eom-sens') || 1); this.sound.vol = +(localStorage.getItem('eom-vol') ?? 0.7); this.playing = false; this.control = true; this.armed = false; this.slow = 1; this.iris = 0; this.irisTo = 0; this.hurtFx = 0; this.kills = 0; this.time = 0; this.shots = 0; this.hits = 0;
+    this.sens = +(localStorage.getItem('eom-aim') || 1); this.sound.vol = +(localStorage.getItem('eom-vol') ?? 0.7); this.playing = false; this.control = true; this.armed = false; this.slow = 1; this.iris = 0; this.irisTo = 0; this.hurtFx = 0; this.kills = 0; this.time = 0; this.shots = 0; this.hits = 0;
     this.orbGeo = new THREE.SphereGeometry(0.24, 12, 10); this.orbMat = glow(0xffb0ff, 3); this.ringGeo = new THREE.TorusGeometry(1, 0.045, 6, 56); this.ringGeo.rotateX(Math.PI / 2);
     this.input(); this.go('shop');
   }
   // ------------------------------------------------ input
   input() {
     const el = this.view.renderer.domElement; this.mouse = { l: false, r: false };
-    addEventListener('keydown', (e) => { if (!this.playing) return; if (['Space', 'Tab'].includes(e.code)) e.preventDefault(); if (e.repeat) return; this.keys.add(e.code); if (e.code === 'Space') this.jumpBuf = 0.14; if (e.code.startsWith('Shift')) this.dash(); if (e.code === 'KeyE') this.useBuf = 0.2; if (e.code === 'Escape' && !document.pointerLockElement) this.pause(); });
+    addEventListener('keydown', (e) => { if (!this.playing) return; if (['Space', 'Tab'].includes(e.code)) e.preventDefault(); if (e.repeat) return; this.keys.add(e.code); if (e.code === 'Space') this.jumpBuf = 0.14; if (e.code.startsWith('Shift')) this.dash(); if (e.code === 'KeyE') this.useBuf = 0.2; if (e.code === 'BracketLeft' || e.key === '[') this.setAim(this.sens - 0.1); if (e.code === 'BracketRight' || e.key === ']') this.setAim(this.sens + 0.1); if (e.code === 'Escape' && !document.pointerLockElement) this.pause(); });
     addEventListener('keyup', (e) => this.keys.delete(e.code)); addEventListener('blur', () => { this.keys.clear(); this.mouse.l = this.mouse.r = false; });
     addEventListener('mousedown', (e) => { if (!this.playing) return; if (!document.pointerLockElement && e.target === el) this.lock(); if (e.button === 0) { this.mouse.l = true; this.tapL = 0.15; } if (e.button === 2) { this.mouse.r = true; this.tapR = 0.35; } });
     addEventListener('mouseup', (e) => { if (e.button === 0) this.mouse.l = false; if (e.button === 2) this.mouse.r = false; }); addEventListener('contextmenu', (e) => e.preventDefault());
-    addEventListener('mousemove', (e) => { if (!this.playing || !this.control) return; if (!document.pointerLockElement && !this.noLock) return; if (Math.abs(e.movementX) > 400 || Math.abs(e.movementY) > 400) return; const k = 0.0019 * this.sens; this.camYaw -= e.movementX * k; this.camPitch = clamp(this.camPitch - e.movementY * k * 0.85, -0.75, 0.7); });
-    document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) { this.hadLock = true; this.noLock = false; } else if (this.hadLock && this.playing) this.pause(); });
-    document.addEventListener('pointerlockerror', () => { this.noLock = true; });
+    // 0.0011 rad a count is about 0.06 degrees: a full turn takes roughly 18 cm of desk at 800 dpi
+    addEventListener('mousemove', (e) => {
+      this.edge = null; if (!this.playing || !this.control) return; const locked = !!document.pointerLockElement;
+      if (!locked) { if (!this.noLock) return; this.edge = [e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1]; }
+      if (performance.now() < (this.settle ?? 0) || Math.abs(e.movementX) > 600 || Math.abs(e.movementY) > 600) return; this.turn(e.movementX, e.movementY);
+    });
+    document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) { this.hadLock = true; this.noLock = false; this.edge = null; this.settle = performance.now() + 60; } else { this.freed = performance.now(); if (this.hadLock && this.playing) this.pause(); } });
     $('#play').onclick = () => this.resume(); $('#vol').value = this.sound.vol; $('#sens').value = this.sens; $('#qual').value = this.view.q;
-    $('#vol').oninput = (e) => { this.sound.setVol(+e.target.value); localStorage.setItem('eom-vol', e.target.value); }; $('#sens').oninput = (e) => { this.sens = +e.target.value; localStorage.setItem('eom-sens', e.target.value); }; $('#qual').onchange = (e) => this.view.setQuality(e.target.value);
+    $('#vol').oninput = (e) => { this.sound.setVol(+e.target.value); localStorage.setItem('eom-vol', e.target.value); }; $('#sens').oninput = (e) => { this.sens = +e.target.value; localStorage.setItem('eom-aim', e.target.value); }; $('#qual').onchange = (e) => this.view.setQuality(e.target.value);
   }
-  lock() { try { const p = this.view.renderer.domElement.requestPointerLock(); p?.catch?.(() => { this.noLock = true; }); } catch { this.noLock = true; } }
-  resume() { this.sound.start(); this.sound.fx('bell'); this.playing = true; $('#menu').classList.add('off'); $('#hud').classList.remove('off'); $('#play').textContent = 'Carry on'; $('#play').blur(); this.lock(); if (!this.begun) { this.begun = true; this.card('Christmas Eve', 'One more gift to find, and the shops are closing.', 3.4); } if (this.over) location.reload(); }
-  pause() { this.playing = false; this.keys.clear(); this.mouse.l = this.mouse.r = false; $('#menu').classList.remove('off'); $('#hud').classList.add('off'); if (this.sound.ok) this.sound.ctx.suspend(); document.exitPointerLock?.(); }
+  turn(x, y) { const k = 0.0011 * this.sens; this.camYaw -= x * k; this.camPitch = clamp(this.camPitch - y * k, -0.75, 0.7); }
+  setAim(v) { this.sens = clamp(Math.round(v * 20) / 20, 0.2, 4); localStorage.setItem('eom-aim', this.sens); $('#sens').value = this.sens; this.card(`Aim speed ${this.sens.toFixed(2)}`, '[ slower, ] faster', 1.2, true); }
+  // raw mouse counts where the browser has them, so Windows adds no acceleration. Chrome refuses a capture
+  // for about a second after Esc, so a refusal is tried again
+  async lock() {
+    const el = this.view.renderer.domElement; if (document.pointerLockElement || this.locking) return; this.locking = true;
+    try { await el.requestPointerLock({ unadjustedMovement: true }); } catch { try { await el.requestPointerLock(); } catch { this.noLock = true; clearTimeout(this.relock); if ((this.tries = (this.tries ?? 0) + 1) < 5) this.relock = setTimeout(() => { if (this.playing) this.lock(); }, 700); } }
+    this.locking = false; if (document.pointerLockElement) { this.tries = 0; if (!this.playing) document.exitPointerLock(); }
+  }
+  resume() { this.sound.start(); this.sound.fx('bell'); this.playing = true; $('#menu').classList.add('off'); $('#hud').classList.remove('off'); $('#play').textContent = 'Carry on'; $('#play').blur(); document.body.classList.add('playing'); this.tries = 0; this.lock(); if (!this.begun) { this.begun = true; this.card('Christmas Eve', 'One more gift to find, and the shops are closing.', 3.4); } if (this.over) location.reload(); }
+  pause() { this.playing = false; this.edge = null; document.body.classList.remove('playing'); this.keys.clear(); this.mouse.l = this.mouse.r = false; $('#menu').classList.remove('off'); $('#hud').classList.add('off'); if (this.sound.ok) this.sound.ctx.suspend(); document.exitPointerLock?.(); }
   // ------------------------------------------------ helpers
   after(t, f) { this.timers.push({ t, f }); }
   card(a, b = '', dur = 2.6, top = false) { const c = $('#card'); c.querySelector('p').textContent = a; c.querySelector('small').textContent = b; c.classList.toggle('top', top); c.classList.remove('off'); this.cardT = dur; }
@@ -163,6 +175,7 @@ class Game {
   touchAt(p, r, f) { if (Math.hypot(this.pos.x - p.x, this.pos.z - p.z) < r && Math.abs(this.pos.y - p.y) < 1.6) { this.step = null; f(); } }
   // ------------------------------------------------ frame
   update(raw) {
+    if (this.edge && this.control) for (const [i, v] of this.edge.entries()) if (Math.abs(v) > 0.8) { const n = Math.sign(v) * (Math.abs(v) - 0.8) * 9000 * raw; this.turn(i ? 0 : n, i ? n * 0.4 : 0); } // uncaptured mouse: the window edge keeps turning
     if (this.fx.stop > 0) { this.fx.stop -= raw; raw *= 0.06; } if (this.slowmo > 0) { this.slowmo -= raw; raw *= 0.35; } const dt = raw * this.slow; clock.value += dt; if (this.playing && this.control && !this.over) this.time += dt;
     for (const t of [...this.timers]) { t.t -= dt; if (t.t <= 0) { this.timers = this.timers.filter((q) => q !== t); t.f(); } } for (const q of [...this.queue]) { q.t -= dt; if (q.t <= 0) { this.queue = this.queue.filter((x) => x !== q); q.f(); } }
     this.step?.(dt); const w = this.world, shop = this.where === 'shop';

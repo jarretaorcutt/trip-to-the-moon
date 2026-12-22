@@ -24,6 +24,7 @@ npm run dev
 | Space | Jump, twice for a double jump |
 | Shift | Dash (nothing can hurt you mid-dash) |
 | E | Pick up, start or whack things |
+| [ and ] | Aim slower, faster |
 | Esc | Pause |
 
 No license has been chosen yet, so all rights are reserved for now.
