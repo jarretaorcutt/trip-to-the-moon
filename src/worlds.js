@@ -188,9 +188,9 @@ export function makeTheater() {
     w.solid(x - 2.25, x + 2.25, 0, 0.98, z - 0.35, z + 0.46, { seat: g });
   }
   w.breakSeat = (s) => { s.seat.removeFromParent(); w.onBreak?.(s.seat.position); };
-  // projector platform with stairs
-  const booth = w.solids.length; w.box(12, 2.4, 6.4, toon(0xffffff, { map: T.damask([3, 0.6]) }), 0, 0, 21.3); w.mesh(new THREE.PlaneGeometry(12, 6.4), planks, 0, 2.41, 21.3, { r: [-Math.PI / 2, 0, 0] }); w.box(12.2, 0.16, 0.2, gilt, 0, 2.3, 18.05, { solid: false });
-  for (const s of [-1, 1]) for (let i = 0; i < 6; i++) w.box(2.6, 0.4 * (i + 1) - (i === 5 ? 0.02 : 0), 0.78, planks, s * 4.6, 0, 13.75 + i * 0.78);
+  // projector platform. Steps and platform run wall to wall, so there is no nook beside or between them to get trapped in
+  const booth = w.solids.length; w.box(31, 2.4, 6.4, planks, 0, 0, 21.3); w.mesh(new THREE.PlaneGeometry(31, 6.4), planks, 0, 2.41, 21.3, { r: [-Math.PI / 2, 0, 0] }); w.lens = (x, z) => Math.max(0, Math.min(1, (z - 13.36) / 4.7)) * 3.3 + 0.4; // the lens rides above the steps
+  for (let i = 0; i < 6; i++) { const y = 0.4 * (i + 1) - (i === 5 ? 0.02 : 0), z = 13.75 + i * 0.78; w.box(31, y, 0.78, planks, 0, 0, z); w.mesh(new THREE.BoxGeometry(31, 0.07, 0.08), gilt, 0, y - 0.03, z - 0.4); }
   for (const s of w.solids.slice(booth)) s.soft = true;
   const pj = w.projector = makeProjector(w, gilt, wood); pj.position.set(0, 2.4, 20.6); S.add(pj); w.solid(-0.9, 0.9, 2.4, 4.6, 19.7, 21.8);
   const bg = new THREE.CylinderGeometry(0.16, 5.4, 38.4, 28, 1, true); bg.translate(0, -19.2, 0); bg.rotateX(Math.PI / 2);

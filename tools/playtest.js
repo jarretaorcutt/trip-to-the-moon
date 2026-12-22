@@ -23,7 +23,7 @@ export function play(game, { react = 0.35, wobble = 0.07, turn = 3.5, limit = 42
       if (near > react && game.bloomT <= 0) { game.mouse.r = true; n.blasts++; near = 0; } if (Math.random() < 0.012) side *= -1; K.add(side > 0 ? 'KeyD' : 'KeyA'); if (e.pos.distanceTo(P) < 4) K.add('KeyS');
       if (!basic && foes.some((q) => (q.state === 'wind' || q.state === 'charge' || q.state === 'raise') && q.st > react) && game.dashCool <= 0 && Math.random() < 0.05) { game.dash(); n.dashes++; }
     } else if (M) {
-      let x = M.x, z = M.z; if (z > 10) { if (P.z < -6) [x, z] = [0, -3]; else if (P.y < 2.3) { if (P.z > 16 && Math.abs(P.x) < 4.2) [x, z] = [P.x, 14]; else if (P.z < 11) [x, z] = [0, 13.4]; else if (P.x < 4.2) [x, z] = [5, 14.2]; else [x, z] = [4.6, 19.4]; } else [x, z] = [2, 20.4]; }
+      let x = M.x, z = M.z; if (z > 10) { if (P.z < -6) [x, z] = [0, -3]; else if (P.z < 11) [x, z] = [0, 13.4]; else [x, z] = [2, 20.4]; }
       else if (P.z > 18 && P.y > 2) [x, z] = [3, 14]; else if (P.z > 12 && P.x > 1) [x, z] = [0, 14]; else if (P.z > -7 && z < -8) [x, z] = [0, -9.5]; walk(x, z);
     }
     const moved = Math.hypot(P.x - lp.x, P.z - lp.z); lp.copy(P); stuck = K.has('KeyW') && game.control && moved < 0.02 ? stuck + 1 : Math.max(0, stuck - 0.2); if (!basic && stuck > 12 && game.where === 'theater') { game.jumpBuf = 0.14; stuck = -12; } game.update(DT);
