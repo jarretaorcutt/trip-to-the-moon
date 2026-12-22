@@ -18,14 +18,12 @@ npm run dev
 
 | Key | Does |
 |---|---|
-| WASD, mouse | Move, aim |
+| WASD or arrows | Move. Steps, seats and the stage are climbed for you |
+| Mouse | Look and aim. Click once and the game holds the mouse until Esc |
 | Left click | Shoot, hold to keep firing |
 | Right click | Snap the umbrella open: throws everything near you back |
-| Space | Jump, twice for a double jump |
-| Shift | Dash (nothing can hurt you mid-dash) |
-| E | Pick up, start or whack things |
-| [ and ] | Aim slower, faster |
-| Esc | Pause |
+| E | Start or whack things |
+| Optional | Space jumps, Shift dashes, [ and ] change aim speed, Esc pauses |
 
 No license has been chosen yet, so all rights are reserved for now.
 

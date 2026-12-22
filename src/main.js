@@ -23,30 +23,31 @@ class Game {
   // ------------------------------------------------ input
   input() {
     const el = this.view.renderer.domElement; this.mouse = { l: false, r: false };
-    addEventListener('keydown', (e) => { if (!this.playing) return; if (['Space', 'Tab'].includes(e.code)) e.preventDefault(); if (e.repeat) return; this.keys.add(e.code); if (e.code === 'Space') this.jumpBuf = 0.14; if (e.code.startsWith('Shift')) this.dash(); if (e.code === 'KeyE') this.useBuf = 0.2; if (e.code === 'BracketLeft' || e.key === '[') this.setAim(this.sens - 0.1); if (e.code === 'BracketRight' || e.key === ']') this.setAim(this.sens + 0.1); if (e.code === 'Escape' && !document.pointerLockElement) this.pause(); });
-    addEventListener('keyup', (e) => this.keys.delete(e.code)); addEventListener('blur', () => { this.keys.clear(); this.mouse.l = this.mouse.r = false; });
-    addEventListener('mousedown', (e) => { if (!this.playing) return; if (!document.pointerLockElement && e.target === el) this.lock(); if (e.button === 0) { this.mouse.l = true; this.tapL = 0.15; } if (e.button === 2) { this.mouse.r = true; this.tapR = 0.35; } });
+    addEventListener('keydown', (e) => { if (!this.playing) return; if (e.code !== 'Escape') this.lock(); if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); if (e.repeat) return; this.keys.add(e.code); if (e.code === 'Space') this.jumpBuf = 0.14; if (e.code.startsWith('Shift')) this.dash(); if (e.code === 'KeyE') this.useBuf = 0.2; if (e.code === 'BracketLeft' || e.key === '[') this.setAim(this.sens - 0.1); if (e.code === 'BracketRight' || e.key === ']') this.setAim(this.sens + 0.1); if (e.code === 'Escape' && !document.pointerLockElement) this.pause(); });
+    addEventListener('keyup', (e) => this.keys.delete(e.code)); addEventListener('blur', () => { this.keys.clear(); this.mouse.l = this.mouse.r = false; this.edge = null; });
+    addEventListener('mousedown', (e) => { if (!this.playing) return; this.lock(); if (e.button === 0) { this.mouse.l = true; this.tapL = 0.15; } if (e.button === 2) { this.mouse.r = true; this.tapR = 0.35; } });
     addEventListener('mouseup', (e) => { if (e.button === 0) this.mouse.l = false; if (e.button === 2) this.mouse.r = false; }); addEventListener('contextmenu', (e) => e.preventDefault());
     // 0.0011 rad a count is about 0.06 degrees: a full turn takes roughly 18 cm of desk at 800 dpi
     addEventListener('mousemove', (e) => {
-      this.edge = null; if (!this.playing || !this.control) return; const locked = !!document.pointerLockElement;
-      if (!locked) { if (!this.noLock) return; this.edge = [e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1]; }
-      if (performance.now() < (this.settle ?? 0) || Math.abs(e.movementX) > 600 || Math.abs(e.movementY) > 600) return; this.turn(e.movementX, e.movementY);
+      if (!this.playing || !this.control) return; const held = !!document.pointerLockElement, back = this.away; this.away = false; this.edge = held ? null : [e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1];
+      if (back || performance.now() < (this.settle ?? 0) || Math.abs(e.movementX) > 600 || Math.abs(e.movementY) > 600) return; this.turn(e.movementX, e.movementY);
     });
-    document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) { this.hadLock = true; this.noLock = false; this.edge = null; this.settle = performance.now() + 60; } else { this.freed = performance.now(); if (this.hadLock && this.playing) this.pause(); } });
-    $('#play').onclick = () => this.resume(); $('#vol').value = this.sound.vol; $('#sens').value = this.sens; $('#qual').value = this.view.q;
+    // not held and the mouse slips off the window: keep turning the way it went, and do not jump when it comes back
+    document.documentElement.addEventListener('mouseleave', (e) => { if (document.pointerLockElement || !this.playing) return; this.away = true; const x = clamp(e.clientX / innerWidth * 2 - 1, -1, 1), y = clamp(e.clientY / innerHeight * 2 - 1, -1, 1); this.edge = Math.abs(x) >= Math.abs(y) ? [Math.sign(x), 0] : [0, 0]; });
+    document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) { this.hadLock = true; this.away = false; this.edge = null; this.settle = performance.now() + 60; } else { this.freed = performance.now(); if (this.hadLock && this.playing) this.pause(); } });
+    $('#play').onclick = () => this.resume(); $('#full').onclick = () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); }; $('#vol').value = this.sound.vol; $('#sens').value = this.sens; $('#qual').value = this.view.q;
     $('#vol').oninput = (e) => { this.sound.setVol(+e.target.value); localStorage.setItem('eom-vol', e.target.value); }; $('#sens').oninput = (e) => { this.sens = +e.target.value; localStorage.setItem('eom-aim', e.target.value); }; $('#qual').onchange = (e) => this.view.setQuality(e.target.value);
   }
   turn(x, y) { const k = 0.0011 * this.sens; this.camYaw -= x * k; this.camPitch = clamp(this.camPitch - y * k, -0.75, 0.7); }
   setAim(v) { this.sens = clamp(Math.round(v * 20) / 20, 0.2, 4); localStorage.setItem('eom-aim', this.sens); $('#sens').value = this.sens; this.card(`Aim speed ${this.sens.toFixed(2)}`, '[ slower, ] faster', 1.2, true); }
-  // raw mouse counts where the browser has them, so Windows adds no acceleration. Chrome refuses a capture
-  // for about a second after Esc, so a refusal is tried again
+  // raw mouse counts where the browser has them, so Windows adds no acceleration. Chrome refuses a capture for
+  // about a second after Esc and whenever the window is not in front, so every click and key asks again
   async lock() {
-    const el = this.view.renderer.domElement; if (document.pointerLockElement || this.locking) return; this.locking = true;
-    try { await el.requestPointerLock({ unadjustedMovement: true }); } catch { try { await el.requestPointerLock(); } catch { this.noLock = true; clearTimeout(this.relock); if ((this.tries = (this.tries ?? 0) + 1) < 5) this.relock = setTimeout(() => { if (this.playing) this.lock(); }, 700); } }
-    this.locking = false; if (document.pointerLockElement) { this.tries = 0; if (!this.playing) document.exitPointerLock(); }
+    const el = this.view.renderer.domElement, now = performance.now(); if (document.pointerLockElement || now - (this.asked ?? -1e9) < 300) return; this.asked = now;
+    try { await el.requestPointerLock({ unadjustedMovement: true }); } catch (e) { if (e?.name === 'NotSupportedError') try { await el.requestPointerLock(); } catch { /* asked again on the next click */ } }
+    if (document.pointerLockElement && !this.playing) document.exitPointerLock();
   }
-  resume() { this.sound.start(); this.sound.fx('bell'); this.playing = true; $('#menu').classList.add('off'); $('#hud').classList.remove('off'); $('#play').textContent = 'Carry on'; $('#play').blur(); document.body.classList.add('playing'); this.tries = 0; this.lock(); if (!this.begun) { this.begun = true; this.card('Christmas Eve', 'One more gift to find, and the shops are closing.', 3.4); } if (this.over) location.reload(); }
+  resume() { this.sound.start(); this.sound.fx('bell'); this.playing = true; $('#menu').classList.add('off'); $('#hud').classList.remove('off'); $('#play').textContent = 'Carry on'; $('#play').blur(); document.body.classList.add('playing'); this.asked = null; this.lock(); if (!this.begun) { this.begun = true; this.card('Christmas Eve', 'One more gift to find, and the shops are closing.', 3.4); } if (this.over) location.reload(); }
   pause() { this.playing = false; this.edge = null; document.body.classList.remove('playing'); this.keys.clear(); this.mouse.l = this.mouse.r = false; $('#menu').classList.remove('off'); $('#hud').classList.add('off'); if (this.sound.ok) this.sound.ctx.suspend(); document.exitPointerLock?.(); }
   // ------------------------------------------------ helpers
   after(t, f) { this.timers.push({ t, f }); }
@@ -175,7 +176,7 @@ class Game {
   touchAt(p, r, f) { if (Math.hypot(this.pos.x - p.x, this.pos.z - p.z) < r && Math.abs(this.pos.y - p.y) < 1.6) { this.step = null; f(); } }
   // ------------------------------------------------ frame
   update(raw) {
-    if (this.edge && this.control) for (const [i, v] of this.edge.entries()) if (Math.abs(v) > 0.8) { const n = Math.sign(v) * (Math.abs(v) - 0.8) * 9000 * raw; this.turn(i ? 0 : n, i ? n * 0.4 : 0); } // uncaptured mouse: the window edge keeps turning
+    if (this.edge && this.control) for (const [i, v] of this.edge.entries()) if (Math.abs(v) > 0.8) { const n = Math.sign(v) * (Math.abs(v) - 0.8) * 7500 * raw; this.turn(i ? 0 : n, i ? n * 0.4 : 0); } // uncaptured mouse: the window edge keeps turning
     if (this.fx.stop > 0) { this.fx.stop -= raw; raw *= 0.06; } if (this.slowmo > 0) { this.slowmo -= raw; raw *= 0.35; } const dt = raw * this.slow; clock.value += dt; if (this.playing && this.control && !this.over) this.time += dt;
     for (const t of [...this.timers]) { t.t -= dt; if (t.t <= 0) { this.timers = this.timers.filter((q) => q !== t); t.f(); } } for (const q of [...this.queue]) { q.t -= dt; if (q.t <= 0) { this.queue = this.queue.filter((x) => x !== q); q.f(); } }
     this.step?.(dt); const w = this.world, shop = this.where === 'shop';
@@ -187,6 +188,8 @@ class Game {
     if (this.jumpBuf > 0 && this.control && (this.coyote > 0 || this.jumps < 2)) { this.jumps = this.coyote > 0 ? 1 : 2; this.coyote = 0; this.jumpBuf = 0; this.vel.y = w.jump * (this.jumps === 2 ? 0.92 : 1); this.grounded = false; this.sound.fx('jump'); if (this.jumps === 2) { this.hero.umb.userData.open = 1.2; this.fx.smoke(this.pos, [0xd0b0ff, 0xffffff], 5, 0.7, 2); } }
     const sub = this.dashT > 0 ? 3 : 1; for (let i = 0; i < sub; i++) { this.pos.addScaledVector(this.vel, dt / sub); w.collide(this.pos, 0.38, 1.75); } const f = w.floor(this.pos.x, this.pos.z, this.pos.y + 0.5);
     if (this.pos.y <= f || (this.grounded && this.vel.y <= 0 && this.pos.y - f < 0.45)) { this.pos.y = f; this.vel.y = 0; this.grounded = true; } else this.grounded = false; if (this.pos.y < -60) this.hurt(999);
+    // walking into a step, a seat or the stage hops up it, so nothing in the level needs the jump key
+    if (this.grounded && !shop && this.dashT <= 0 && wish.lengthSq() > 0.2) { const n = wish.clone().normalize(), top = w.floor(this.pos.x + n.x * 0.7, this.pos.z + n.z * 0.7, this.pos.y + 2.5), up = top - this.pos.y; if (up > 0.5 && w.ray(this.pos.clone().add(V(0, up + 0.3, 0)), n, 1) >= 1) { this.vel.y = Math.sqrt(2 * w.grav * (up + 0.3)); if (up > 1.3) this.hero.umb.userData.open = 1.4; this.jumps = 1; this.coyote = 0; this.grounded = false; this.sound.fx('jump'); } }
     this.shoot(dt);
     const speed = Math.hypot(this.vel.x, this.vel.z), aiming = this.armed && this.aimT > 0; if (aiming) this.yaw = angDamp(this.yaw, this.camYaw, 24, dt); else if (speed > 0.6) this.yaw = angDamp(this.yaw, Math.atan2(-this.vel.x, -this.vel.z), 13, dt);
     this.hero.update(dt, { pos: this.pos, yaw: this.yaw, speed, side: aiming ? this.right : 0, backward: aiming && this.fwd < 0, grounded: this.grounded, vy: this.vel.y, aim: aiming, pitch: this.camPitch + 0.02, dash: this.dashT > 0, armed: this.armed, onStep: () => this.sound.fx('step') });
@@ -221,6 +224,7 @@ class Game {
     const b = this.beast, on = b && !b.dead && this.enemies.includes(b); $('#boss').classList.toggle('off', !on); if (on) { $('#boss label').textContent = b.name; $('#boss span').style.transform = `scaleX(${Math.max(0, b.hp / b.maxHp)})`; }
     const th = $('#threat').children, foes = this.enemies.map((e) => ({ e, d: e.pos.distanceTo(this.pos), hot: e.state === 'wind' || e.state === 'leap' || e.state === 'aim' || e.state === 'charge' })).filter((q) => q.hot || q.d < 7 && !this.inView(q.e)).sort((a, b) => b.hot - a.hot || a.d - b.d);
     for (let i = 0; i < th.length; i++) { const q = foes[i]; th[i].className = q ? q.hot ? 'hot' : 'near' : ''; if (q) th[i].style.setProperty('--a', this.camYaw - Math.atan2(-(q.e.pos.x - this.pos.x), -(q.e.pos.z - this.pos.z)) + 'rad'); }
+    $('#hold').classList.toggle('off', !!document.pointerLockElement);
     const m = $('#mark'); if (this.markAt && this.control) { const p = this.markAt.clone().project(this.view.camera), W = innerWidth, H = innerHeight; let x = p.x, y = p.y; if (p.z > 1) { x = -x; y = -1; } const e = Math.max(Math.abs(x) / 0.9, Math.abs(y) / 0.78, 1); x /= e; y /= e; m.style.transform = `translate(${(x * 0.5 + 0.5) * W}px,${(0.5 - y * 0.5) * H}px)`; m.querySelector('em').textContent = Math.round(this.markAt.distanceTo(this.pos)) + ' m'; m.classList.remove('off'); } else m.classList.add('off');
   }
   menuCam() { const c = this.view.camera, t = clock.value * 0.12; c.position.set(3.5 + Math.sin(t) * 1.4, 2.5 + Math.sin(t * 1.7) * 0.25, 13.5); c.lookAt(-1.6, 3.1, 0); this.view.u.uIris.value = 0; }

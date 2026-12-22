@@ -18,6 +18,7 @@
   <div id="reel" class="off"><label></label><div class="bar"><span></span></div></div>
   <div id="boss" class="off"><label></label><div class="bar"><span></span></div></div>
   <div id="mark" class="off"><i></i><em></em></div>
+  <div id="hold" class="off">Click to hold the mouse</div>
   <div id="prompt" class="off"></div>
 </div>
 <div id="card" class="off"><div><p></p><small></small></div></div>
@@ -26,11 +27,13 @@
     <p class="over">Star of the season, in full color</p>
     <h1>The Eye<br>of the Moon</h1>
     <button id="play">Begin</button>
-    <div class="keys"><span><b>WASD</b> move</span><span><b>Mouse</b> aim</span><span><b>Left</b> shoot</span><span><b>Right</b> throw them back</span><span><b>Space</b> jump, twice</span><span><b>Shift</b> dash</span><span><b>E</b> work a machine</span><span><b>Esc</b> pause</span><span><b>[ ]</b> aim speed</span></div>
+    <div class="keys"><span><b>WASD</b> or arrows, move</span><span><b>Mouse</b> look</span><span><b>Left click</b> shoot</span><span><b>Right click</b> throw them back</span><span><b>E</b> use things</span></div>
+    <p class="extra">If you like: Space jumps, Shift dashes, [ and ] change aim speed, Esc pauses.</p>
     <div class="opts">
       <label>Sound <input id="vol" type="range" min="0" max="1" step="0.05"></label>
       <label>Aim speed <input id="sens" type="range" min="0.2" max="4" step="0.05"></label>
       <label>Picture <select id="qual"><option value="high">Best</option><option value="mid">Good</option><option value="low">Fast</option></select></label>
+      <button id="full">Full screen</button>
     </div>
   </section>
 </main>
