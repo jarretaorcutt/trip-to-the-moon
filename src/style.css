@@ -17,6 +17,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0c0614;color:var(--cr
 #life{left:26px;bottom:22px;display:flex;align-items:center;gap:12px}
 #life canvas{width:84px;height:84px;filter:drop-shadow(0 3px 0 var(--ink))}
 #life .bar{width:210px}
+#threat{left:50%;top:50%;width:0;height:0}
+#threat i{position:absolute;width:0;height:0;margin:-12px -17px;border:17px solid transparent;border-top:0;border-bottom:20px solid var(--gold);opacity:0;transform:rotate(var(--a,0rad)) translateY(-150px);transform-origin:17px 12px;filter:drop-shadow(0 0 2px #1a0c26)}
+#threat i.near{opacity:.6}#threat i.hot{opacity:1;border-bottom-color:#ff4a5a}
 #bloom{right:34px;bottom:26px;text-align:center}
 #bloom .ring{width:62px;height:62px;border-radius:50%;margin:0 auto 4px;border:3px solid var(--gold);background:conic-gradient(#c07cff calc(var(--k,1)*360deg),rgba(20,8,34,.7) 0);box-shadow:inset 0 0 0 6px rgba(26,12,38,.55)}
 #bloom.ready .ring{box-shadow:0 0 18px #c07cff,inset 0 0 0 6px rgba(26,12,38,.35)}

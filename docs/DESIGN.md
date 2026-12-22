@@ -50,6 +50,9 @@ is bad news. Mess up his plans.
 ## The umbrella
 
 - **Starlight** (left click). From the tip. Endless, quick, accurate.
-- **The Bloom** (right click). It snaps open into a blast at close range.
+- **The Bloom** (right click). It snaps open and throws everything near you back, stunned. This is how you make room.
+
+Fair fights: monsters circle and take turns, one behind you waits before it jumps, and nothing can stand inside
+you. The camera never rolls. Check difficulty with the clumsy player in `tools/playtest.js`, not a perfect one.
 
 Kills drop starlight, which heals. Standing still is the losing move.

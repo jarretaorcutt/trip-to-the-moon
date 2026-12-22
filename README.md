@@ -19,8 +19,8 @@ npm run dev
 | Key | Does |
 |---|---|
 | WASD, mouse | Move, aim |
-| Left click | Starlight: quick shots, hold to keep firing |
-| Right click | The Bloom: a wide close-range blast |
+| Left click | Shoot, hold to keep firing |
+| Right click | Snap the umbrella open: throws everything near you back |
 | Space | Jump, twice for a double jump |
 | Shift | Dash (nothing can hurt you mid-dash) |
 | E | Pick up, start or whack things |

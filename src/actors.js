@@ -113,7 +113,8 @@ export class Hero {
       L.userData.shin.rotation.x = lerp(-Math.max(0, Math.cos(ph) * -k * back) * 1.25 * run - 0.06, k > 0 ? -1.2 : -0.7, this.air) - this.land * 1.1;
     }
     this.hips.position.y = 0.95 + Math.abs(Math.cos(ph)) * 0.05 * run - this.land * 0.2 + Math.sin(t * 2) * 0.006;
-    this.body.rotation.set(-0.2 * run * back * (1 - this.aimW * 0.6) - (s.dash ? 0.5 : 0), sw * 0.12, -this.lean * 0.14);
+    this.body.rotation.set(-0.2 * run * back * (1 - this.aimW * 0.6) - (s.dash ? 0.5 : 0), sw * 0.12, -this.lean * 0.05);
+    this.hipTurn = damp(this.hipTurn ?? 0, s.aim ? -(s.side ?? 0) * back * 0.8 : 0, 10, dt); this.hips.rotation.y = this.hipTurn; this.body.rotation.y -= this.hipTurn;
     this.head.rotation.set((s.pitch ?? 0) * 0.5 * this.aimW + 0.1 * run, 0, this.lean * 0.1);
     const R = this.arm.r, L = this.arm.l;
     const pitch = s.pitch ?? 0;
@@ -160,7 +161,7 @@ class Enemy {
   hurt(d, dir, force = 2) {
     if (this.dead || this.state === 'rise' && this.st < 0.15) return;
     this.hp -= d; this.squash = 1; if (this.flash <= 0) for (const m of this.meshes) m.material = flashMat; this.flash = 0.055;
-    this.vel.addScaledVector(dir, force * (this.push ?? 1));
+    this.vel.addScaledVector(dir, force * (this.push ?? 1)); if (this.state === 'wind' && this.shove) { this.set('stun'); this.stunFor = 0.35; }
     if (this.hp <= 0) this.die(dir);
   }
   die() {
@@ -185,7 +186,7 @@ class Enemy {
 
 export class Selenite extends Enemy {
   constructor(game, pos, o = {}) {
-    super(game, pos); this.hp = 44; this.r = 0.42; this.h = 1.75; this.kind = 'selenite'; this.speed = 6.6 + Math.random() * 1.6; this.scale = 0.96 + Math.random() * 0.16;
+    super(game, pos); this.hp = 44; this.wait = 0; this.r = 0.42; this.h = 1.75; this.kind = 'selenite'; this.speed = 5 + Math.random() * 1.2; this.ring = 4.8 + Math.random() * 2.4; this.scale = 0.96 + Math.random() * 0.16;
     const v = Math.floor(Math.random() * 3); this.smoke = [[0x58f0b0, 0xc8ffb0, 0x2f9a8a], [0xe080ff, 0xffb0e8, 0x7a4ad0], [0xffb040, 0xffe890, 0xe85a3a]][v];
     const m = M(), sh = [m.shell, m.shellB, m.shellC][v], g = this.g;
     this.b = joint(g, 0, 0.82, 0); this.b.rotation.x = -0.35;
@@ -203,7 +204,7 @@ export class Selenite extends Enemy {
       for (const q of [-1, 1]) add(f, new THREE.ConeGeometry(0.075, 0.36, 7), m.claw, q * 0.075, -0.42, 0, { r: [Math.PI, 0, q * 0.3] }); a.userData.f = f; this.A.push(a);
       const l = joint(g, s * 0.16, 0.8, 0); add(l, G.cap(0.06, 0.26), m.limb, 0, -0.17, 0); const k = joint(l, 0, -0.36, 0); add(k, G.cap(0.045, 0.28), m.limb, 0, -0.18, 0); add(k, G.sph(0.09, 8, 6), m.claw, 0, -0.4, -0.05, { s: [0.9, 0.5, 1.5] }); l.userData.k = k; this.L.push(l);
     }
-    this.finish(); this.cool = 0.5 + Math.random(); this.side = Math.random() < 0.5 ? -1 : 1;
+    this.finish(); this.cool = 0.8 + Math.random(); this.side = Math.random() < 0.5 ? -1 : 1;
     if (o.leap) { this.vel.copy(o.leap); this.set('air'); }
   }
   update(dt) {
@@ -211,14 +212,15 @@ export class Selenite extends Enemy {
     this.yaw = angDamp(this.yaw, Math.atan2(-dir.x, -dir.z), S === 'leap' ? 1 : 11, dt);
     let run = 0, arm = 0.5;
     if (S === 'rise' || S === 'air') { arm = 2.6; if (this.grounded && this.st > 0.12) { this.set('chase'); this.game.fx.smoke(this.pos, [0xd8c8e8], 3, 0.6, 2); } }
-    else if (S === 'chase') {
-      run = 1; const w = dir.clone(); if (d > 4) { w.x += -dir.z * this.side * 0.55 * Math.sin(this.t * 1.3); w.z += dir.x * this.side * 0.55 * Math.sin(this.t * 1.3); }
-      const sp = this.speed * (this.game.slowFoes ?? 1); if (this.grounded) { this.vel.x = damp(this.vel.x, w.x * sp, 8, dt); this.vel.z = damp(this.vel.z, w.z * sp, 8, dt); }
-      if (this.grounded && this.hitWall && this.st > 0.2) { this.vel.y = 9.5; this.st = 0; }
-      if (d < 5.2 && this.cool <= 0 && this.grounded && Math.abs(p.y) < 3) this.set('wind');
-    } else if (S === 'wind') { this.vel.x *= 0.8; this.vel.z *= 0.8; arm = 2.9; if (this.st > 0.36) { const k = Math.min(15, 5 + d * 1.9); this.vel.set(dir.x * k, 5.2, dir.z * k); this.set('leap'); this.hitDone = false; this.game.sound.fx('spit', 0.6); } }
-    else if (S === 'leap') { arm = 1.7; if (!this.hitDone && d < 1.25 && Math.abs(p.y) < 1.6) { this.hitDone = true; this.game.hurt(16, this.pos); } if (this.grounded && this.st > 0.2) { this.set('rest'); } }
-    else if (S === 'rest') { this.vel.x *= 0.86; this.vel.z *= 0.86; if (this.st > 0.5) { this.set('chase'); this.cool = 0.9 + Math.random() * 1.1; } }
+    else if (S === 'chase') { // close in to a loose ring, circle there, and take a turn
+      run = 1; const sp = this.speed, in_ = clamp((d - this.ring) * 0.8, -1, 1), side = d < this.ring + 3 ? this.side * 0.6 : 0, w = V(dir.x * in_ - dir.z * side, 0, dir.z * in_ + dir.x * side); if (this.cool <= 0) this.wait += dt;
+      if (this.grounded) { this.vel.x = damp(this.vel.x, w.x * sp, 8, dt); this.vel.z = damp(this.vel.z, w.z * sp, 8, dt); }
+      if (this.grounded && this.hitWall && this.st > 0.25) { if (d > this.ring + 1) this.vel.y = 9.5; else this.side *= -1; this.st = 0; }
+      if (d < 7.5 && this.cool <= 0 && this.grounded && Math.abs(p.y) < 3 && this.game.mayAttack(this)) { this.set('wind'); this.game.sound.fx('spit', 0.8); }
+    } else if (S === 'wind') { this.vel.x *= 0.8; this.vel.z *= 0.8; arm = 2.9; if (this.st > 0.62) { const k = Math.min(13, d / 0.48); this.vel.set(dir.x * k, 6, dir.z * k); this.set('leap'); this.hitDone = false; } }
+    else if (S === 'leap') { arm = 1.7; if (!this.hitDone && d < 1.35 && Math.abs(p.y) < 1.5) { this.hitDone = true; this.game.hurt(10, this.pos); } if (this.grounded && this.st > 0.2) { this.set('rest'); } }
+    else if (S === 'rest') { this.vel.x *= 0.86; this.vel.z *= 0.86; if (this.st > 0.9) { this.set('chase'); this.cool = 1.4 + Math.random() * 1.6; this.wait = 0; } }
+    else if (S === 'stun') { arm = 2.4; if (this.grounded) { this.vel.x = damp(this.vel.x, 0, 5, dt); this.vel.z = damp(this.vel.z, 0, 5, dt); } if (this.st > this.stunFor) { this.set('chase'); this.cool = 0.8 + Math.random(); } }
     this.walk(dt); this.crowd(dt); this.base(dt);
     const ph = this.t * 13; const hot = S === 'wind';
     for (const i of [1, 6]) { const e = this.hd.children[i]; const want = hot ? M().eyeHot : M().eye; e.userData.mat = want; if (this.flash <= 0) e.material = want; }
@@ -227,6 +229,8 @@ export class Selenite extends Enemy {
     this.L.forEach((l, i) => { const w = Math.sin(ph + i * Math.PI) * run; l.rotation.x = (this.grounded ? 0.45 + w * 0.9 : 0.9 - i * 1.1) + (hot ? 0.5 : 0); l.userData.k.rotation.x = -0.75 - Math.max(0, -w) * 0.8 - (hot ? 0.7 : 0); });
   }
 }
+
+Selenite.prototype.shove = function (dir, force, secs) { this.vel.set(dir.x * force, 5.5, dir.z * force); this.grounded = false; this.pos.y += 0.08; this.set('stun'); this.stunFor = secs; };
 
 export class PaperStar extends Enemy {
   constructor(game, pos, o = {}) {
@@ -244,8 +248,8 @@ export class PaperStar extends Enemy {
     this.vel.multiplyScalar(Math.max(0, 1 - 4 * dt)); this.pos.addScaledVector(this.vel, dt);
     this.pos.x = damp(this.pos.x, tx, 1.7, dt); this.pos.z = damp(this.pos.z, tz, 1.7, dt); this.pos.y = damp(this.pos.y, ty, 1.7, dt);
     if (this.state === 'rise' && this.st > 0.8) this.set('float');
-    if (this.state === 'float' && this.cool < 0 && d < 38) this.set('wind');
-    if (this.state === 'wind' && this.st > 0.65) { const o = this.pos.clone(); o.y += 0.6; const a = this.game.pos.clone(); a.y += 1.1; a.addScaledVector(this.game.vel, Math.min(0.5, d / 26)); this.game.shootOrb(o, a.sub(o).normalize().multiplyScalar(14)); this.game.sound.fx('spit'); this.set('float'); this.cool = 2 + Math.random() * 1.4; }
+    if (this.state === 'float' && this.cool < 0 && d < 38 && this.game.inView(this)) this.set('wind');
+    if (this.state === 'wind' && this.st > 0.65) { const o = this.pos.clone(); o.y += 0.6; const a = this.game.pos.clone(); a.y += 1.1; a.addScaledVector(this.game.vel, Math.min(0.25, d / 40)); this.game.shootOrb(o, a.sub(o).normalize().multiplyScalar(11)); this.game.sound.fx('spit'); this.set('float'); this.cool = 2.8 + Math.random() * 1.6; }
     this.base(dt); const w = this.state === 'wind' ? this.st / 0.65 : 0;
     this.pl.rotation.z = Math.sin(this.t * 2) * 0.2 + w * w * 5; this.halo.material.opacity = 0.35 + w * 0.65; this.halo.scale.setScalar(3 + w * 2.4);
   }
@@ -253,7 +257,7 @@ export class PaperStar extends Enemy {
 
 export class MoonBeast extends Enemy {
   constructor(game, pos, o = {}) {
-    super(game, pos); this.hp = this.maxHp = 1500; this.r = 1.6; this.h = 4.4; this.scale = 1.3; this.big = true; this.kind = 'beast'; this.push = 0.05; this.smoke = [0xffa0c8, 0xe8e0f4, 0x9a7ad8]; this.name = 'The Moon-Beast';
+    super(game, pos); this.hp = this.maxHp = 1200; this.r = 1.6; this.h = 4.4; this.scale = 1.3; this.big = true; this.kind = 'beast'; this.push = 0.05; this.smoke = [0xffa0c8, 0xe8e0f4, 0x9a7ad8]; this.name = 'The Moon-Beast';
     const m = M(), g = this.g; this.b = joint(g, 0, 1.55, 0);
     const pts = [[0, -1.25], [0.75, -1.2], [1.25, -0.8], [1.42, -0.15], [1.25, 0.5], [0.95, 1.0], [0.72, 1.35], [0.4, 1.62], [0, 1.7]].map((q) => new THREE.Vector2(...q));
     add(this.b, new THREE.LatheGeometry(pts, 26), m.flesh, 0, 0, 0, { s: [1, 1, 0.94] });
@@ -285,16 +289,17 @@ export class MoonBeast extends Enemy {
     const face = (k) => { this.yaw = angDamp(this.yaw, Math.atan2(-dir.x, -dir.z), k, dt); };
     if (S === 'air') { arm = 2.6; if (this.grounded && this.st > 0.2) { this.stomp(5.5, 14); this.set('roar'); G2.sound.fx('roar'); } }
     else if (S === 'roar') { flare = 1; arm = 1.2; face(3); this.vel.x = this.vel.z = 0; if (this.st > 1.1) this.set('walk'); }
-    else if (S === 'walk') { run = 0.55; face(4); this.vel.x = damp(this.vel.x, dir.x * 4.2, 5, dt); this.vel.z = damp(this.vel.z, dir.z * 4.2, 5, dt); if (this.hitWall && this.grounded) this.vel.y = 13; if (this.cool < 0 && this.grounded) this.set(d < 5 ? 'raise' : 'aim'); }
-    else if (S === 'raise') { arm = 3; crouch = -0.2; flare = 0.8; this.vel.x *= 0.85; this.vel.z *= 0.85; face(4); if (this.st > 0.72) { this.set('slam'); this.stomp(6.5, 24); } }
+    else if (S === 'walk') { run = 0.55; face(4); const go = clamp((d - 6.2) * 0.8, -0.8, 1) * 4.6; this.vel.x = damp(this.vel.x, dir.x * go, 5, dt); this.vel.z = damp(this.vel.z, dir.z * go, 5, dt); if (this.hitWall && this.grounded) this.vel.y = 13; if (this.cool < 0 && this.grounded) this.set(d < 7 && Math.random() < 0.65 ? 'raise' : 'aim'); }
+    else if (S === 'raise') { arm = 3; crouch = -0.2; flare = 0.8; this.vel.x *= 0.85; this.vel.z *= 0.85; face(4); if (this.st > 0.72) { this.set('slam'); this.stomp(6.5, 18); } }
     else if (S === 'slam') { arm = 0.9; crouch = 0.5; this.vel.x = this.vel.z = 0; if (this.st > 0.75) { this.set('walk'); this.cool = 0.9; } }
     else if (S === 'aim') { crouch = 0.35; flare = 1; face(6); this.vel.x = -dir.x; this.vel.z = -dir.z; this.g.position.x += Math.sin(this.t * 60) * 0.04; if (this.st > 0.85) { this.cd = dir.clone(); this.hitDone = false; this.set('charge'); G2.sound.fx('roar', 0.4); } }
     else if (S === 'charge') {
       run = 1.7; arm = 1.5; flare = 0.6; this.vel.x = this.cd.x * 18; this.vel.z = this.cd.z * 18; this.yaw = Math.atan2(-this.cd.x, -this.cd.z); G2.fx.shake = Math.max(G2.fx.shake, 0.12);
       if (Math.random() < dt * 30) G2.fx.smoke(this.pos, [0xd8b890, 0xb89ac8], 1, 1.4, 2);
-      if (!this.hitDone && d < 2.7 && p.y < 3.2) { this.hitDone = true; G2.hurt(28, this.pos, 16); }
+      if (!this.hitDone && d < 2.7 && p.y < 3.2) { this.hitDone = true; G2.hurt(20, this.pos, 13); }
       if (this.st > 1.25) { this.set('walk'); this.cool = 1.2; } else if (this.hitWall && this.st > 0.12) { this.set('stun'); G2.fx.shake = 0.7; G2.sound.fx('slam'); G2.fx.smoke(this.pos.clone().add(V(0, 1.5, 0)), [0xe8c890, 0xa090b8], 8, 1.7, 5); }
     } else if (S === 'stun') { crouch = 0.45; this.vel.x = this.vel.z = 0; this.b.rotation.z = Math.sin(this.t * 5) * 0.12; if (this.st > 1.6) { this.b.rotation.z = 0; this.set('walk'); this.cool = 0.6; } }
+    else if (S === 'reel') { flare = 1; arm = 2.2; const k = Math.max(0, 1 - this.st * 2); this.vel.x = this.rv.x * k; this.vel.z = this.rv.z * k; if (this.st > 0.8) { this.set('walk'); this.cool = 0.7; } }
     this.walk(dt, 30); this.base(dt);
     const ph = this.t * 7; this.b.position.y = damp(this.b.position.y, 1.55 - crouch + Math.abs(Math.sin(ph)) * 0.13 * run, 12, dt); this.b.rotation.x = damp(this.b.rotation.x, -0.08 - crouch * 0.4 - (S === 'charge' ? 0.35 : 0), 9, dt); if (S !== 'stun') this.b.rotation.z = Math.sin(ph) * 0.09 * run;
     this.A.forEach((a, i) => { a.rotation.x = damp(a.rotation.x, arm + Math.sin(ph + i * Math.PI) * 0.45 * run, 13, dt); a.rotation.z = (i ? 1 : -1) * 0.24; a.userData.f.rotation.x = 0.35; });
@@ -302,6 +307,8 @@ export class MoonBeast extends Enemy {
     for (const f of this.fe) f.ch.forEach((j, k) => { if (!k) return; j.rotation.x = Math.sin(this.t * 3.4 + f.a * 2 + k * 0.8) * 0.27 - Math.sin(f.a) * flare * 0.3; j.rotation.z = Math.cos(this.t * 2.9 + f.a * 3 + k * 0.7) * 0.27 - Math.cos(f.a) * flare * 0.3 * -1; });
     this.core.scale.setScalar(1 + flare * 0.7 + Math.sin(this.t * 9) * 0.06);
   }
+  // the umbrella rocks it back and breaks its windup, but not twice in a row
+  shove(dir) { if (this.t < (this.shoveAt ?? 0) || !['walk', 'raise', 'aim'].includes(this.state)) return; this.shoveAt = this.t + 5; this.set('reel'); this.rv = dir.clone().multiplyScalar(11); }
   stomp(R, dmg) { this.game.shock(this.pos, R, dmg); }
 }
 

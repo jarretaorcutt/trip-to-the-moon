@@ -28,9 +28,10 @@ export class World {
     return hit;
   }
   floor(x, z, maxY) { let f = this.height(x, z); for (const s of this.solids) if (s.y1 <= maxY && s.y1 > f && x > s.x0 - 0.12 && x < s.x1 + 0.12 && z > s.z0 - 0.12 && z < s.z1 + 0.12) f = s.y1; return f; }
-  ray(o, d, max) {
+  ray(o, d, max, noSeats) {
     let best = max;
     for (const s of this.solids) {
+      if (noSeats && (s.seat || s.soft)) continue; // the camera sees through these
       let t0 = 0, t1 = best, ok = true;
       for (const [a, lo, hi] of [['x', s.x0, s.x1], ['y', s.y0, s.y1], ['z', s.z0, s.z1]]) {
         if (Math.abs(d[a]) < 1e-7) { if (o[a] < lo || o[a] > hi) { ok = false; break; } continue; }
@@ -180,14 +181,15 @@ export function makeTheater() {
   const back = new THREE.BoxGeometry(0.98, 0.78, 0.16); back.translate(0, 0.66, 0.36); const pad = new THREE.BoxGeometry(0.92, 0.17, 0.66); pad.translate(0, 0.44, 0); const top = new THREE.CylinderGeometry(0.49, 0.49, 0.16, 18, 1, false, -Math.PI / 2, Math.PI); top.rotateX(-Math.PI / 2); top.translate(0, 1.03, 0.36); const armG = new THREE.BoxGeometry(0.1, 0.55, 0.7); armG.translate(-0.53, 0.35, 0.03);
   const soft = [], hard = []; for (let i = 0; i < 4; i++) { const x = -1.65 + i * 1.1; for (const g of [back, pad]) soft.push(g.clone().translate(x, 0, 0)); hard.push(armG.clone().translate(x, 0, 0)); const tt = top.clone(); tt.scale(1, 0.55, 1); tt.translate(x, 0.47, 0); soft.push(tt.toNonIndexed().toNonIndexed ? tt : tt); } hard.push(armG.clone().translate(-1.65 + 4.4, 0, 0));
   const sg = mergeGeometries(soft), hg = mergeGeometries(hard), sm = toon(0xc02a4a, { rim: 0xffb0a0, rimPower: 0.5 }); w.seats = [];
-  for (let r = 0; r < 5; r++) for (const s of [-1, 1]) for (let k = 0; k < 2; k++) {
-    const x = s * (4.3 + k * 5.1), z = -1.6 + r * 3.1, g = new THREE.Group(); g.position.set(x, 0, z); S.add(g); w.mesh(sg, sm, 0, 0, 0, { parent: g, cast: true }); w.mesh(hg, gilt, 0, 0, 0, { parent: g, cast: true });
+  for (let r = 0; r < 4; r++) for (const s of [-1, 1]) for (let k = 0; k < 2; k++) {
+    const x = s * (5 + k * 5.1), z = -1.6 + r * 4.1, g = new THREE.Group(); g.position.set(x, 0, z); S.add(g); w.mesh(sg, sm, 0, 0, 0, { parent: g, cast: true }); w.mesh(hg, gilt, 0, 0, 0, { parent: g, cast: true });
     w.solid(x - 2.25, x + 2.25, 0, 0.98, z - 0.35, z + 0.46, { seat: g });
   }
   w.breakSeat = (s) => { s.seat.removeFromParent(); w.onBreak?.(s.seat.position); };
   // projector platform with stairs
-  w.box(12, 2.4, 6.4, toon(0xffffff, { map: T.damask([3, 0.6]) }), 0, 0, 21.3); w.mesh(new THREE.PlaneGeometry(12, 6.4), planks, 0, 2.41, 21.3, { r: [-Math.PI / 2, 0, 0] }); w.box(12.2, 0.16, 0.2, gilt, 0, 2.3, 18.05, { solid: false });
+  const booth = w.solids.length; w.box(12, 2.4, 6.4, toon(0xffffff, { map: T.damask([3, 0.6]) }), 0, 0, 21.3); w.mesh(new THREE.PlaneGeometry(12, 6.4), planks, 0, 2.41, 21.3, { r: [-Math.PI / 2, 0, 0] }); w.box(12.2, 0.16, 0.2, gilt, 0, 2.3, 18.05, { solid: false });
   for (const s of [-1, 1]) for (let i = 0; i < 6; i++) w.box(2.6, 0.4 * (i + 1) - (i === 5 ? 0.02 : 0), 0.78, planks, s * 4.6, 0, 13.75 + i * 0.78);
+  for (const s of w.solids.slice(booth)) s.soft = true;
   const pj = w.projector = makeProjector(w, gilt, wood); pj.position.set(0, 2.4, 20.6); S.add(pj); w.solid(-0.9, 0.9, 2.4, 4.6, 19.7, 21.8);
   const bg = new THREE.CylinderGeometry(0.16, 5.4, 38.4, 28, 1, true); bg.translate(0, -19.2, 0); bg.rotateX(Math.PI / 2);
   w.beam = w.mesh(bg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uTime: clock, k: { value: 0.35 } }, vertexShader: 'varying vec2 u; void main(){u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 u; uniform float uTime,k; void main(){ float f=.6+.4*sin(u.x*50.+uTime*2.)*sin(u.x*23.-uTime*1.3); f*=.85+.15*sin(uTime*47.); gl_FragColor=vec4(vec3(1.,.9,.66)*f*k*.075*(.3+u.y),1.);}' }), 0, 4.15, 19.7, { recv: false }); w.beam.lookAt(0, 6.05 , 60); w.beam.rotation.set(0.05, 0, 0); w.beam.frustumCulled = false;
@@ -204,10 +206,10 @@ export function makeTheater() {
   const ceil = tex('ceil', 1024, 1024, (g, W) => { g.fillStyle = '#20306e'; g.fillRect(0, 0, W, W); for (let i = 0; i < 700; i++) stroke(g, rnd(W), rnd(W), 90, rnd(6), 18, pick(['#2a4a98', '#18245a', '#4a3a98', '#3a6ab0']), 0.4); for (let i = 0; i < 16; i++) { const c = canvas(128, 128); starFace(c.getContext('2d'), 128, 128, pick(['#ffe28a', '#ff9ab8', '#fff0c0'])); const a = i / 16 * 6.283; const R = 250 + (i % 3) * 85; g.drawImage(c, W / 2 + Math.cos(a) * R - 45, W / 2 + Math.sin(a) * R - 45, 90, 90); } moonFace(g, W / 2, W / 2, 120, { grin: 0.3 }); });
   w.mesh(new THREE.PlaneGeometry(33, 34), new THREE.MeshBasicMaterial({ map: ceil, color: 0xb0a8c8 }), 0, 14.9, 8, { r: [Math.PI / 2, 0, 0], recv: false });
 
-  w.bigUmb = makeUmbrella(); w.bigUmb.rotation.z = Math.PI + 0.35; w.bigUmb.position.set(0, 1.9, -10.4); w.bigUmb.scale.setScalar(1.7); w.bigUmb.userData.canopy.scale.set(0.8, 0.8, 0.8); S.add(w.bigUmb); w.umbHalo = w.halo(0, 2.4, -10.4, 0xa0f0ff, 4.4, 0.3);
+  w.bigUmb = makeUmbrella(); w.bigUmb.rotation.z = Math.PI + 0.35; w.bigUmb.position.set(0, 0.8, 3); w.bigUmb.scale.setScalar(1.7); w.bigUmb.userData.canopy.scale.set(0.8, 0.8, 0.8); S.add(w.bigUmb); w.umbHalo = w.halo(0, 1.3, 3, 0xa0f0ff, 4.4, 0.3);
   const crank = w.crank = new THREE.Group(); crank.position.set(11, 2.55, -14.5); S.add(crank); const hot = toon(0xffd060, { emissive: 0xa06a10, rim: 0xffffff }); w.mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.5, 10), hot, 0, -0.1, 0, { parent: crank, r: [0, 0, 1.57] }); w.mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.6, 10), hot, 0.25, 0.18, 0, { parent: crank }); w.mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.35, 12), hot, 0.42, 0.46, 0, { parent: crank, r: [0, 0, 1.57] }); w.halo(0, 0.1, 0, 0xffc850, 3, 0.6, crank);
   w.anim.push((dt, game) => {
-    const t = clock.value, f = w.film_; w.bigUmb.rotation.y = t * 1.6; w.bigUmb.position.y = 1.95 + Math.sin(t * 2) * 0.12; crank.rotation.y = t * 2; crank.position.y = 2.6 + Math.sin(t * 2.4) * 0.1; med.rotation.z = Math.sin(t * 0.5) * 0.06;
+    const t = clock.value, f = w.film_; w.bigUmb.rotation.y = t * 1.6; w.bigUmb.position.y = 0.85 + Math.sin(t * 2) * 0.12; crank.rotation.y = t * 2; crank.position.y = 2.6 + Math.sin(t * 2.4) * 0.1; med.rotation.z = Math.sin(t * 0.5) * 0.06;
     f.t += dt * f.run; f.look += ((game.pos.x / 12) - f.look) * Math.min(1, dt * 4); w.screenLight.intensity = 50 + Math.sin(t * 31) * 7 + Math.sin(t * 13) * 7 + w.screenMat.uniforms.uOpen.value * 25; w.beam.material.uniforms.k.value += ((f.run > 0.4 ? 0.95 : 0.5) - w.beam.material.uniforms.k.value) * dt * 2; pj.userData.spin(dt * f.run);
     f.next -= dt; if (f.next <= 0) { f.next = 1 / 14; drawFilm(fg, 1024, 590, f, t); w.filmTex.needsUpdate = true; }
   });
