@@ -68,6 +68,10 @@ The game has no picture or sound files in it. Scenery, monsters, music and sound
 | `docs/` | [The story](docs/STORY.md), [design notes](docs/DESIGN.md), [research and sources](docs/RESEARCH.md) |
 | `tools/playtest.js` | A clumsy scripted player for checking difficulty |
 
+## Build your own prototype
+
+For a starting point on your own game, try my [AI prototyping exercise](https://jarretaorcutt.github.io/ai-tutoring/building-with-ai/) or [see my AI classes](https://jarretaorcutt.github.io/ai-classes/).
+
 ## License
 
 [MIT](LICENSE). The fonts and three.js keep [their own licenses](public/licenses.txt).
